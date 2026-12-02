@@ -13,6 +13,12 @@ import { addFiles } from './media-input.js';
 import { renderClipList, setupClipDnD, setupFileDrop } from './clips-ui.js';
 import { addSticker, buildStickerUI, setupStickerUI } from './stickers-ui.js';
 import { afterFrameChange, applyReferencePreset, applyUi, bindControls, onStateChange, randomizeStats, refreshAvatarPreviews, setMode, setUiLang } from './settings-ui.js';
+import { initFb, renderFb } from './fb-feed.js';
+import { initFbPanel, addPostFromFiles } from './fb-panel.js';
+import { fbState, replaceFbState, updateFb, DEFAULT_FB } from './fb-state.js';
+import { setAppView } from './app-view.js';
+import './fb-posts.js';
+import './fb-blocks.js';
 import { exportJob, hasWebCodecs, lastExport, loadMediabunny, runExport, setupExportDialog } from './export.js';
 
 /* =====================================================================
@@ -31,6 +37,8 @@ async function init() {
   setupExportDialog();
   setupStickerUI();
   setupCanvasInteraction();
+  initFbPanel();
+  initFb();
   applyUi();
   layoutPreview();
   new ResizeObserver(layoutPreview).observe($('#stageInner'));
@@ -46,6 +54,7 @@ async function init() {
 }
 
 // Невеликий API для автоматичних перевірок у консолі/тестах
+window.OverlayFb = { get state() { return fbState; }, replaceFbState, updateFb, DEFAULT_FB, renderFb, addPostFromFiles, setAppView };
 window.ReelsStudio = {
   get state() { return state; },
   renderFrame, formatCount, formatAgo, randomizeStats, nickError, Nick, applyReferencePreset, addFiles, getTimeline,

@@ -4,7 +4,8 @@
 
 У шапці є дві вкладки:
 - **Reels** — конструктор Reels;
-- **Stories** — конструктор сторіз.
+- **Stories** — конструктор сторіз;
+- **Facebook** — стрічка мобільного Facebook у телефоні: вигадані пости, Stories, Reels, коментарі; світла й темна тема. Ваші фото й відео стають постом і зберігаються в браузері (IndexedDB).
 
 Праворуч від вкладок розташовано перемикач мови вікна налаштувань **EN / UK** (за замовчуванням англійська).
 
@@ -40,6 +41,11 @@ python3 -m http.server 8000
 | `js/player.js`, `js/preview.js` | плеєр і прев'ю |
 | `js/media-input.js`, `js/clips-ui.js`, `js/stickers-ui.js`, `js/settings-ui.js` | панелі: додавання медіа, кліпи/слайди, стікери, налаштування |
 | `js/export.js` | експорт відео |
+| `js/app-view.js` | яка вкладка відкрита: Reels/Stories чи Facebook |
+| `js/fb-state.js`, `js/fb-store.js`, `js/fb-fake.js` | Facebook: модель стрічки й збереження; фото й відео в IndexedDB; вигадані імена, тексти, аватарки й демо-картинки |
+| `js/fb-feed.js`, `js/fb-icons.js`, `js/fb-panel.js` | Facebook: телефон, прокрутка, вікна поверх стрічки; значки; ліва панель |
+| `js/fb-posts.js`, `js/fb-blocks.js` | Facebook: пости; Stories, Reels, картка інтересів, перегляд Reel, коментарі |
+| `fb.css`, `fb-posts.css`, `fb-blocks.css` | оформлення вкладки Facebook |
 | `scripts/smoke.mjs` | автоматична перевірка: еталонні кадри, тексти інтерфейсу, консоль, пробний експорт |
 
 ## Спільне для обох конструкторів

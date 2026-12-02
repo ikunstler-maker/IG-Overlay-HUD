@@ -1,4 +1,5 @@
 import { $, $$, clamp, escapeHtml, fmtTime, pick, uid } from './utils.js';
+import { appView, fbFileDrop } from './app-view.js';
 import { t } from './ui-lang.js';
 import { RANDOM_TRACKS, formatAgo, loc, randomComment } from './locales.js';
 import { state } from './state.js';
@@ -305,7 +306,8 @@ export function setupFileDrop() {
     e.preventDefault();
     depth = 0;
     overlay.hidden = true;
-    addFiles(e.dataTransfer.files);
+    if (appView === 'fb') fbFileDrop(e.dataTransfer.files);
+    else addFiles(e.dataTransfer.files);
   });
 }
 

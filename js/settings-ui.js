@@ -10,6 +10,7 @@ import { edit, layoutPreview, pause, play, player, pv, requestRender, seek, setS
 import { addFiles, addFromUrl, removeMusic, renderMusic, setMusic } from './media-input.js';
 import { clipSub, onClipClick, onClipInput, renderClipList, updateTotals } from './clips-ui.js';
 import { buildStickerUI } from './stickers-ui.js';
+import { appView, onAppViewChange, setAppView } from './app-view.js';
 import { checkExportSupport, exportJob, openExportDialog, syncExportForm, updateExportSummary } from './export.js';
 
 // ============================== 17. UI: налаштування ==============================
@@ -49,7 +50,7 @@ export function refreshControls() {
     }
     el.hidden = !show;
   }
-  for (const b of $$('[data-mode-tab]')) b.setAttribute('aria-selected', String(b.dataset.modeTab === state.mode));
+  for (const b of $$('[data-mode-tab]')) b.setAttribute('aria-selected', String(appView === 'ig' && b.dataset.modeTab === state.mode));
   for (const b of $$('[data-ui-lang]')) b.setAttribute('aria-pressed', String(b.dataset.uiLang === uiLang));
   $('#mediaTitle').textContent = t(state.mode === 'stories' ? 'sec.slides' : 'sec.media');
   const nick = $('#nickInput');
@@ -141,12 +142,15 @@ export function bindControls() {
     state.stats.lock[k] = !state.stats.lock[k];
     onStateChange();
   });
-  for (const b of $$('[data-mode-tab]')) b.addEventListener('click', () => setMode(b.dataset.modeTab));
+  for (const b of $$('[data-mode-tab]')) b.addEventListener('click', () => { setAppView('ig'); setMode(b.dataset.modeTab); });
+  onAppViewChange(() => { if (appView === 'fb') pause(); refreshControls(); layoutPreview(); requestRender(); });
   $('.mode-tabs').addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const next = state.mode === 'reels' ? 'stories' : 'reels';
-    setMode(next);
-    $(`[data-mode-tab="${next}"]`).focus();
+    const tabs = $$('[role="tab"]', $('.mode-tabs'));
+    const cur = tabs.findIndex((b) => b.getAttribute('aria-selected') === 'true');
+    const next = tabs[(cur + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    next.click();
+    next.focus();
   });
   for (const b of $$('[data-ui-lang]')) b.addEventListener('click', () => setUiLang(b.dataset.uiLang));
   // Нікнейм: лише a–z 0–9 . _ ; у кадр потрапляє тільки валідне значення
@@ -240,7 +244,7 @@ export function bindControls() {
   window.addEventListener('pointerup', () => { setSeekDragging(false); });
   seekEl.addEventListener('input', () => seek(parseFloat(seekEl.value)));
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'Space') return;
+    if (e.code !== 'Space' || appView === 'fb') return;
     const tag = (document.activeElement?.tagName || '').toLowerCase();
     if (['input', 'textarea', 'select', 'button'].includes(tag) || $('#exportDlg').open) return;
     e.preventDefault();
