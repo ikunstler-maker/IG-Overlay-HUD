@@ -100,7 +100,7 @@ function renderRows() {
   const top = ul.scrollTop;
   const items = fbState.items;
   const sel = itemIndexOf(selectedPath());
-  ul.innerHTML = items.map((it, i) => {
+  const html = items.map((it, i) => {
     const label = itemLabel(it), sub = itemSub(it);
     return `
     <li class="fbl-row${i === sel ? ' is-sel' : ''}" data-fbl-i="${i}" data-fbl-id="${escapeHtml(it.id)}">
@@ -117,6 +117,9 @@ function renderRows() {
       </span>
     </li>`;
   }).join('');
+  if (html === lastHtml) return; // nothing visible changed: keep the DOM (no thumbnail reloads, no focus loss)
+  lastHtml = html;
+  ul.innerHTML = html;
   ul.scrollTop = top;
   $('[data-fbl-empty]', root).hidden = items.length > 0;
   // stored files that are not in the URL cache yet
@@ -125,7 +128,8 @@ function renderRows() {
     getMediaUrl(el.dataset.fblMid).then((url) => { if (url && el.isConnected) el.src = el.tagName === 'VIDEO' ? url + '#t=0.1' : url; });
   }
 }
-function renderAll() { renderShell(); renderRows(); }
+let lastHtml = '';
+function renderAll() { lastHtml = ''; renderShell(); renderRows(); }
 
 // ---------- selection ----------
 function markSelected(scroll) {
@@ -217,13 +221,23 @@ function onListClick(e) {
   const it = fbState.items[i];
   if (!it || it.id !== li.dataset.fblId) return; // stale row
   const act = b.dataset.fblAct;
+  const refocus = (id, a) => {
+    const row = $(`.fbl-row[data-fbl-id="${CSS.escape(id)}"]`, ul);
+    if (!row) return;
+    const target = $(`[data-fbl-act="${a}"]:not(:disabled)`, row) || $('[data-fbl-act="pick"]', row);
+    target?.focus({ preventScroll: true });
+    const r = row.getBoundingClientRect(), u = ul.getBoundingClientRect();
+    if (r.top < u.top) ul.scrollTop -= u.top - r.top + 4;
+    else if (r.bottom > u.bottom) ul.scrollTop += r.bottom - u.bottom + 4;
+  };
   if (act === 'pick') selectPath('items.' + i, 'list');
-  else if (act === 'up') moveItem(i, i - 1);
-  else if (act === 'down') moveItem(i, i + 1);
+  else if (act === 'up') { moveItem(i, i - 1); refocus(it.id, 'up'); }
+  else if (act === 'down') { moveItem(i, i + 1); refocus(it.id, 'down'); }
   else if (act === 'dup') {
     const copy = cloneWithNewIds(it);
     changeKeepingSelection((s) => { s.items.splice(i + 1, 0, copy); });
     selectPath('items.' + (i + 1), 'reorder');
+    refocus(it.id, 'dup');
   } else if (act === 'del') {
     if (!confirm(t('fbl.delConfirm', { name: itemLabel(it) + (itemSub(it) ? ' · ' + short(itemSub(it), 40) : '') }))) return;
     changeKeepingSelection((s) => { const k = s.items.findIndex((x) => x.id === it.id); if (k >= 0) s.items.splice(k, 1); });
@@ -255,6 +269,12 @@ function setupDnD() {
     const edge = 28;
     if (drag.y < b.top + edge) ul.scrollTop -= 8;
     else if (drag.y > b.bottom - edge) ul.scrollTop += 8;
+    const panel = $('#fbSettings');
+    const ownScroll = panel && /auto|scroll/.test(getComputedStyle(panel).overflowY) && panel.scrollHeight > panel.clientHeight + 1;
+    const top = ownScroll ? panel.getBoundingClientRect().top : 0;
+    const bottom = ownScroll ? panel.getBoundingClientRect().bottom : window.innerHeight;
+    const step = drag.y < top + 48 ? -10 : drag.y > bottom - 48 ? 10 : 0;
+    if (step) { if (ownScroll) panel.scrollTop += step; else window.scrollBy(0, step); }
     mark(drag.y);
     drag.raf = requestAnimationFrame(tick);
   };

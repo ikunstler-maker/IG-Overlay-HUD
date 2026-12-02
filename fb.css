@@ -37,6 +37,8 @@ html[data-app="fb"] #btnExportTop { display: none; }
 .fb-tap.up { transform: scale(1.5); opacity: 0; }
 /* messages must never cover the phone while it is being recorded */
 html.fb-rec .toasts { right: auto; left: 16px; max-width: min(360px, calc(100% - 32px)); }
+/* more room for the phone while recording (bigger phone = sharper video) */
+html.fb-rec .fb-toolbar-hint, html.fb-rec .fb-toolbar .toggle { display: none; }
 
 /* ---------- stage & phone ---------- */
 .fb-stage { overflow: hidden; }
@@ -92,6 +94,14 @@ html.fb-rec .toasts { right: auto; left: 16px; max-width: min(360px, calc(100% -
 .fb-feed { display: flex; flex-direction: column; gap: 4px; padding-top: 0; }
 .fb-item { background: var(--fb-card); }
 .fb-end { height: 24px; }
+
+/* ---------- optional phone status bar ---------- */
+.fb-status { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 18px 0 22px; background: var(--fb-bg); color: var(--fb-text); font: 600 14px/1 Roboto, "Helvetica Neue", Arial, sans-serif; }
+.fb-status-r { display: flex; align-items: center; gap: 6px; }
+.fb-status-r svg { height: 11px; width: auto; fill: currentColor; }
+.fb-batt { position: relative; width: 22px; height: 11px; border: 1.5px solid currentColor; border-radius: 3px; padding: 1px; box-sizing: border-box; opacity: .9; }
+.fb-batt::after { content: ""; position: absolute; right: -4px; top: 3px; width: 2px; height: 4px; border-radius: 0 1px 1px 0; background: currentColor; }
+.fb-batt-lvl { display: block; height: 100%; border-radius: 1px; background: currentColor; }
 
 /* ---------- top bar ---------- */
 .fb-top { height: 52px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; background: var(--fb-bg); z-index: 2; }

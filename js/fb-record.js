@@ -15,7 +15,7 @@ Object.assign(UI_STRINGS.en, {
   'fbr.denied': 'Recording was not allowed. To record, click «Record» again and choose «Share» for this tab.',
   'fbr.wrongTab': 'Choose this tab («{title}») in the browser window, otherwise the phone cannot be cut out.',
   'fbr.saved': 'Saved: {name} · {mb} MB · {time}', 'fbr.fail': 'Recording failed: {err}',
-  'fbr.small': 'The phone is shown smaller than real size, so the video is {w}×{h} px. Make the browser window taller (or full screen) for a sharper video.',
+  'fbr.small': 'The phone is shown smaller than real size, so the video is {w}×{h} px. For a sharper video stop, press F11 (full screen) and record again.',
   'fbr.hint': 'The browser asks once to share this tab. Only the phone gets into the video; scroll and tap as usual, then press «Stop».',
 });
 Object.assign(UI_STRINGS.uk, {
@@ -26,7 +26,7 @@ Object.assign(UI_STRINGS.uk, {
   'fbr.denied': 'Запис не дозволено. Щоб записати, натисніть «Записати» ще раз і оберіть «Поділитися» для цієї вкладки.',
   'fbr.wrongTab': 'Оберіть у вікні браузера саме цю вкладку («{title}»), інакше телефон не вирізати.',
   'fbr.saved': 'Збережено: {name} · {mb} МБ · {time}', 'fbr.fail': 'Запис не вдався: {err}',
-  'fbr.small': 'Телефон зараз менший за справжній розмір, тому відео буде {w}×{h} px. Зробіть вікно браузера вищим (або на весь екран), щоб відео було чіткішим.',
+  'fbr.small': 'Телефон зараз менший за справжній розмір, тому відео буде {w}×{h} px. Для чіткішого відео зупиніть запис, натисніть F11 (повний екран) і запишіть знову.',
   'fbr.hint': 'Браузер один раз попросить дозволу поділитися цією вкладкою. У відео потрапляє лише телефон: гортайте й натискайте як завжди, потім натисніть «Зупинити».',
 });
 
@@ -57,7 +57,9 @@ function setUi() {
   btn.disabled = !canRecord();
   btn.title = canRecord() ? t('fbr.hint') : t('fbr.noApi');
   $('#fbPhone')?.classList.toggle('fb-recording', !!rec);
+  const was = document.documentElement.classList.contains('fb-rec');
   document.documentElement.classList.toggle('fb-rec', !!rec);
+  if (was !== !!rec) window.dispatchEvent(new Event('resize'));
   for (const b of document.querySelectorAll('[data-fb-mode]')) b.disabled = !!rec;
   if (!rec) $('#fbRecStatus').textContent = '';
 }
@@ -80,6 +82,8 @@ async function start() {
   }
   const [track] = stream.getVideoTracks();
   document.documentElement.classList.add('fb-rec'); // messages move away from the phone before the first frame
+  window.dispatchEvent(new Event('resize')); // hints are hidden while recording: the phone grows into the freed space
+  await sleep(50);
   // only the phone: Region Capture works when the shared surface is this very tab
   let cropped = false;
   if (window.CropTarget?.fromElement && track?.cropTo) {

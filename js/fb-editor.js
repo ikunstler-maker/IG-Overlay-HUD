@@ -40,6 +40,7 @@ Object.assign(UI_STRINGS.en, {
   'fbe.meName': 'Your name («Comment as …»)', 'fbe.meAvatar': 'Your avatar', 'fbe.badges': 'Badges in the top bar',
   'fbe.bMessenger': 'Messenger', 'fbe.bVideo': 'Video', 'fbe.bNotif': 'Notifications',
   'fbe.badgeHint': 'Empty field hides the badge.',
+  'fbe.status': 'Phone status bar', 'fbe.statusShow': 'Show time and battery above the app', 'fbe.statusTime': 'Time', 'fbe.statusBattery': 'Battery, %',
   'fbe.uploadFail': 'Could not save the file: {err}', 'fbe.notImage': 'Choose a picture file.',
 });
 Object.assign(UI_STRINGS.uk, {
@@ -69,6 +70,7 @@ Object.assign(UI_STRINGS.uk, {
   'fbe.meName': "Ваше ім'я («Comment as …»)", 'fbe.meAvatar': 'Ваша аватарка', 'fbe.badges': 'Значки на верхній панелі',
   'fbe.bMessenger': 'Messenger', 'fbe.bVideo': 'Відео', 'fbe.bNotif': 'Сповіщення',
   'fbe.badgeHint': 'Порожнє поле — значка не буде.',
+  'fbe.status': 'Рядок стану телефона', 'fbe.statusShow': 'Показувати час і батарею над застосунком', 'fbe.statusTime': 'Час', 'fbe.statusBattery': 'Батарея, %',
   'fbe.uploadFail': 'Не вдалося зберегти файл: {err}', 'fbe.notImage': 'Виберіть файл із картинкою.',
 });
 
@@ -307,7 +309,9 @@ function renderGlobal() {
   rebuild(glRoot, `<div class="fbe-group"${P('me')}>${textField(t('fbe.meName'), 'me.name', { rand: true })}${avatarField(t('fbe.meAvatar'), 'me.avatar')}</div>`
     + `<div class="fbe-group"${P('chrome')}><div class="subhead">${E(t('fbe.badges'))}</div>`
     + textField(t('fbe.bMessenger'), 'chrome.messenger', { max: 5 }) + textField(t('fbe.bVideo'), 'chrome.video', { max: 5 })
-    + textField(t('fbe.bNotif'), 'chrome.notifications', { max: 5 }) + `<p class="hint">${E(t('fbe.badgeHint'))}</p></div>`);
+    + textField(t('fbe.bNotif'), 'chrome.notifications', { max: 5 }) + `<p class="hint">${E(t('fbe.badgeHint'))}</p></div>`
+    + `<div class="fbe-group"${P('statusBar')}><div class="subhead">${E(t('fbe.status'))}</div>`
+    + checkField(t('fbe.statusShow'), 'statusBar.show') + textField(t('fbe.statusTime'), 'statusBar.time', { max: 8 }) + numField(t('fbe.statusBattery'), 'statusBar.battery') + '</div>');
 }
 const toInt = (v) => Math.max(0, Math.floor(Number(v) || 0));
 function syncValues(root) {
@@ -538,7 +542,7 @@ function flash(el) {
   el.addEventListener('animationend', () => el.classList.remove('fbe-flash'), { once: true });
 }
 function reveal(path, source) {
-  const global = /^(me|chrome)(\.|$)/.test(path);
+  const global = /^(me|chrome|statusBar)(\.|$)/.test(path);
   const sec = $(global ? '#fbGlobalSec' : '#fbEditorSec');
   if (sec && !sec.open) sec.open = true;
   const root = global ? glRoot : edRoot;
@@ -560,7 +564,7 @@ function reveal(path, source) {
 }
 
 function handleSelect(path, source) {
-  if (path && /^(me|chrome)(\.|$)/.test(path)) {
+  if (path && /^(me|chrome|statusBar)(\.|$)/.test(path)) {
     if (source === 'phone' || source === 'list') reveal(path, source);
     return;
   }
