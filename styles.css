@@ -285,6 +285,21 @@ input[type=color] { width: 44px; height: 30px; padding: 2px; border: 1px solid v
 @media (max-width: 350px) {
   .brand { display: none; }
 }
+/* three builder tabs: drop the logo on phones so Export stays inside the screen */
+@media (max-width: 430px) {
+  .brand { display: none; }
+}
+@media (max-width: 380px) {
+  .app-header { gap: 4px; padding: 0 6px; }
+  .mode-tabs button { padding: 6px 6px; font-size: 12.5px; }
+  .lang-switch button { padding: 5px 5px; }
+  .header-actions { gap: 4px; }
+  #btnExportTop { padding-left: 8px; padding-right: 8px; font-size: 12.5px; }
+}
+@media (max-width: 335px) {
+  .mode-tabs button { padding: 6px 4px; font-size: 12px; }
+  .lang-switch button { padding: 5px 3px; font-size: 11.5px; }
+}
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
 }

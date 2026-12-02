@@ -1,0 +1,261 @@
+// Facebook tab: phone shell (top bar, bottom nav), the scrolling feed, overlays and shared helpers.
+// Item renderers register themselves (fb-posts.js, fb-blocks.js) — this module never imports them.
+//
+// Contract for renderers:
+//   registerRenderer(type, (item, index, ctx) => html)      one feed item → HTML string (escape user text with esc())
+//   registerAction(name, (el, e) => void)                  click on [data-act="name"] inside the phone
+//   ctx = { path: `items.${index}` }                       base path for data-edit attributes
+//   Every editable element carries data-edit="<path inside fbState>" (FB-4 opens that field on click).
+//   openOverlay(html, kind) / closeOverlay()               full-phone layer: 'sheet' (comments) or 'viewer' (reel)
+import { $, $$, escapeHtml } from './utils.js';
+import { fbState, onFbChange, updateFb } from './fb-state.js';
+import { getMediaUrl, cachedMediaUrl } from './fb-store.js';
+import { avatarSvg, sceneSvg } from './fb-fake.js';
+import { FBI } from './fb-icons.js';
+import { appView, onAppViewChange, setAppView } from './app-view.js';
+
+export const esc = escapeHtml;
+export const PHONE_W = 390, PHONE_H = 844;
+
+const renderers = new Map();
+const actions = new Map();
+export function registerRenderer(type, fn) { renderers.set(type, fn); }
+export function registerAction(name, fn) { actions.set(name, fn); }
+
+// ---------- media helpers ----------
+/** <img>/<video> for a Media ref. opts: { cls, w, h (aspect of generated pictures), alt, autoplay } */
+export function mediaHtml(m, opts = {}) {
+  const cls = esc(opts.cls || '');
+  if (!m) return `<div class="fb-media-missing ${cls}"></div>`;
+  if (m.kind === 'file') {
+    const url = cachedMediaUrl(m.id);
+    if (m.video) {
+      return `<video class="${cls}" data-fb-media="${esc(m.id)}"${url ? ` src="${esc(url)}"` : ''} muted loop playsinline ${opts.autoplay === false ? '' : 'autoplay'} preload="auto"></video>`;
+    }
+    return `<img class="${cls}" data-fb-media="${esc(m.id)}"${url ? ` src="${esc(url)}"` : ''} alt="${esc(opts.alt || '')}" draggable="false">`;
+  }
+  const src = sceneSvg(m.seed || 1, opts.w || 1080, opts.h || 1350, !!m.video);
+  return `<img class="${cls}" src="${src}" alt="${esc(opts.alt || '')}" draggable="false">`;
+}
+export function avatarHtml(av, size = 40, opts = {}) {
+  const ring = opts.ring ? ' fb-av-ring' : '';
+  const style = `width:${size}px;height:${size}px`;
+  const edit = opts.edit ? ` data-edit="${esc(opts.edit)}"` : '';
+  if (av?.kind === 'file') {
+    const url = cachedMediaUrl(av.id);
+    return `<span class="fb-av${ring}" style="${style}"${edit}><img data-fb-media="${esc(av.id)}"${url ? ` src="${esc(url)}"` : ''} alt="" draggable="false"></span>`;
+  }
+  return `<span class="fb-av${ring}" style="${style}"${edit}><img src="${avatarSvg(av?.seed ?? 1)}" alt="" draggable="false"></span>`;
+}
+/** Fills src of stored media after a render (object URLs load asynchronously after a reload). */
+export async function hydrateMedia(root) {
+  for (const el of $$('[data-fb-media]:not([src])', root)) {
+    const url = await getMediaUrl(el.dataset.fbMedia);
+    if (url) el.src = url;
+  }
+}
+
+// ---------- shell ----------
+let screen, feedEl, overlayEl, phoneEl, mounted = false;
+
+function topBar() {
+  const c = fbState.chrome;
+  return `<header class="fb-top">
+    <button class="fb-ic" type="button" aria-label="Menu">${FBI.menu}</button>
+    <span class="fb-logo" aria-label="facebook">facebook</span>
+    <span class="fb-top-r">
+      <button class="fb-ic" type="button" aria-label="Create">${FBI.plusSquare}</button>
+      <button class="fb-ic" type="button" aria-label="Search">${FBI.search}</button>
+      <button class="fb-ic" type="button" aria-label="Messenger" data-edit="chrome.messenger">${FBI.messenger}${badge(c.messenger)}</button>
+    </span>
+  </header>`;
+}
+const badge = (txt) => (txt ? `<span class="fb-badge">${esc(txt)}</span>` : '');
+
+function bottomNav() {
+  const c = fbState.chrome;
+  return `<nav class="fb-nav" aria-label="Facebook navigation">
+    <button type="button" class="on" aria-label="Home">${FBI.home}</button>
+    <button type="button" aria-label="Video" data-edit="chrome.video">${FBI.video}${badge(c.video)}</button>
+    <button type="button" aria-label="Friends">${FBI.friends}</button>
+    <button type="button" aria-label="Marketplace">${FBI.marketplace}</button>
+    <button type="button" aria-label="Notifications" data-edit="chrome.notifications">${FBI.bell}${badge(c.notifications)}</button>
+    <button type="button" aria-label="Profile" data-edit="me.avatar">${avatarHtml(fbState.me.avatar, 28)}</button>
+  </nav>`;
+}
+
+function renderFeed() {
+  const html = fbState.items.map((it, i) => {
+    const fn = renderers.get(it.type);
+    const body = fn ? fn(it, i, { path: `items.${i}` }) : `<div class="fb-card fb-unknown">${esc(it.type)}</div>`;
+    return `<section class="fb-item fb-item-${esc(it.type)}" data-index="${i}" data-id="${esc(it.id)}">${body}</section>`;
+  }).join('');
+  return html + '<div class="fb-end"></div>';
+}
+
+export function renderFb() {
+  if (!mounted || appView !== 'fb') return;
+  phoneEl.dataset.theme = fbState.theme === 'dark' ? 'dark' : 'light';
+  const top = screen.scrollTop;
+  $('#fbTopSlot').innerHTML = topBar();
+  feedEl.innerHTML = renderFeed();
+  $('#fbNavSlot').innerHTML = bottomNav();
+  screen.scrollTop = top;
+  hydrateMedia(phoneEl);
+  syncVideos();
+}
+
+// ---------- overlays ----------
+export function openOverlay(html, kind = 'sheet') {
+  overlayEl.className = `fb-overlay fb-overlay-${kind}`;
+  overlayEl.innerHTML = html;
+  overlayEl.hidden = false;
+  requestAnimationFrame(() => overlayEl.classList.add('open'));
+  hydrateMedia(overlayEl);
+  for (const v of $$('video', feedEl)) v.pause();
+}
+export function closeOverlay() {
+  overlayEl.classList.remove('open');
+  overlayEl.hidden = true;
+  overlayEl.innerHTML = '';
+  syncVideos();
+}
+export const overlayOpen = () => !overlayEl.hidden;
+export function overlayRoot() { return overlayEl; }
+
+// ---------- videos play only when visible (like the app) ----------
+let io = null;
+function syncVideos() {
+  io?.disconnect();
+  io = new IntersectionObserver((entries) => {
+    for (const en of entries) {
+      const v = en.target;
+      if (en.isIntersecting && en.intersectionRatio > 0.5 && appView === 'fb' && !overlayOpen()) v.play?.().catch(() => {});
+      else v.pause?.();
+    }
+  }, { root: screen, threshold: [0, 0.5, 1] });
+  for (const v of $$('video', feedEl)) io.observe(v);
+}
+
+// ---------- drag-to-scroll with momentum (wheel and touch scroll natively) ----------
+// After a drag the browser may fire a click on release; swallow only that one (time-limited, never a later real click).
+let suppressUntil = 0;
+export function suppressNextClick() { suppressUntil = performance.now() + 120; }
+function setupDragScroll() {
+  let down = null, moved = false, vel = 0, lastY = 0, lastT = 0, raf = 0;
+  screen.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+    cancelAnimationFrame(raf);
+    down = { y: e.clientY, top: screen.scrollTop };
+    moved = false; vel = 0; lastY = e.clientY; lastT = performance.now();
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!down) return;
+    const dy = e.clientY - down.y;
+    if (!moved && Math.abs(dy) > 4) { moved = true; phoneEl.classList.add('dragging'); }
+    if (!moved) return;
+    screen.scrollTop = down.top - dy / scale;
+    const now = performance.now();
+    vel = (e.clientY - lastY) / Math.max(1, now - lastT);
+    lastY = e.clientY; lastT = now;
+  });
+  window.addEventListener('pointerup', () => {
+    phoneEl.classList.remove('dragging');
+    if (!down) return;
+    down = null;
+    if (!moved) return;
+    suppressNextClick();
+    let v = vel * 16 / scale;
+    const step = () => {
+      if (Math.abs(v) < 0.3) return;
+      screen.scrollTop -= v;
+      v *= 0.94;
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  });
+  // horizontal carousels: drag with the mouse as well
+  phoneEl.addEventListener('pointerdown', (e) => {
+    const row = e.target.closest('.fb-hscroll');
+    if (!row || e.pointerType !== 'mouse') return;
+    const x0 = e.clientX, left0 = row.scrollLeft;
+    let hmoved = false;
+    const mv = (ev) => {
+      const dx = ev.clientX - x0;
+      if (Math.abs(dx) > 4) hmoved = true;
+      if (hmoved) { row.scrollLeft = left0 - dx / scale; down = null; phoneEl.classList.remove('dragging'); }
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', mv);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (hmoved) suppressNextClick();
+    };
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  });
+}
+
+// ---------- phone scale to fit the stage ----------
+let scale = 1;
+function layoutPhone() {
+  const stage = $('#fbStage');
+  if (!stage || appView !== 'fb') return;
+  const r = stage.getBoundingClientRect();
+  const k = Math.min(1, (r.width - 32) / (PHONE_W + 16), (r.height - 32) / (PHONE_H + 16));
+  scale = Math.max(0.3, k);
+  const holder = $('#fbPhoneHolder');
+  holder.style.width = `${PHONE_W * scale}px`;
+  holder.style.height = `${PHONE_H * scale}px`;
+  phoneEl.style.transform = `scale(${scale})`;
+}
+export const phoneScale = () => scale;
+
+// ---------- tab ----------
+function applyView() {
+  document.documentElement.dataset.app = appView;
+  const tab = $('#tabFb');
+  tab?.setAttribute('aria-selected', String(appView === 'fb'));
+  if (appView === 'fb') { layoutPhone(); renderFb(); }
+  else for (const v of $$('video', phoneEl)) v.pause();
+}
+
+export function initFb() {
+  phoneEl = $('#fbPhone');
+  screen = $('#fbScreen');
+  feedEl = $('#fbFeed');
+  overlayEl = $('#fbOverlay');
+  mounted = true;
+  $('#tabFb').addEventListener('click', () => setAppView('fb'));
+  onAppViewChange(applyView);
+  onFbChange(renderFb);
+  phoneEl.addEventListener('click', (e) => {
+    if (performance.now() < suppressUntil) { e.stopPropagation(); e.preventDefault(); suppressUntil = 0; }
+  }, true);
+  phoneEl.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el || !phoneEl.contains(el)) return;
+    const fn = actions.get(el.dataset.act);
+    if (fn) { e.preventDefault(); fn(el, e); }
+  });
+  registerAction('close-overlay', () => closeOverlay());
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || appView !== 'fb' || !overlayOpen()) return;
+    // a comments sheet over the reel viewer closes first, the viewer stays
+    const nestedClose = overlayEl.querySelector('.fbb-cwrap.nested [data-act="fbb-close-sheet"]');
+    if (nestedClose) nestedClose.click(); else closeOverlay();
+  });
+  setupDragScroll();
+  new ResizeObserver(layoutPhone).observe($('#fbStage'));
+  window.addEventListener('resize', layoutPhone);
+  applyView();
+}
+
+/** Item helpers for action handlers: index of the feed item that contains el. */
+export function itemOf(el) {
+  const sec = el.closest('[data-index]');
+  return sec ? { index: +sec.dataset.index, item: fbState.items[+sec.dataset.index] } : null;
+}
+export { updateFb, fbState };

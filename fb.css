@@ -1,0 +1,120 @@
+/* =====================================================================
+   Facebook tab — layout switch, phone shell, theme tokens, top bar, bottom nav, overlays.
+   Posts: fb-posts.css · stories/reels/interests/comments/reel viewer: fb-blocks.css
+   ===================================================================== */
+
+/* ---------- which builder is visible ---------- */
+.fb-layout { display: none; }
+html[data-app="fb"] .layout:not(.fb-layout) { display: none; }
+html[data-app="fb"] .fb-layout { display: grid; }
+html[data-app="fb"] #btnExportTop { display: none; }
+.mode-tabs [data-i18n="tabs.fb"] { pointer-events: none; }
+
+/* ---------- left panel bits ---------- */
+.fb-seg { display: flex; gap: 6px; }
+.fb-seg .btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.fb-wide { width: 100%; justify-content: center; min-height: 40px; }
+.fb-row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- stage & phone ---------- */
+.fb-stage { overflow: hidden; }
+.fb-phone-holder { position: relative; flex: none; }
+.fb-phone {
+  /* theme tokens (light by default) */
+  --fb-bg: #ffffff;
+  --fb-feed: #c9ccd1;
+  --fb-card: #ffffff;
+  --fb-text: #050505;
+  --fb-text2: #65676b;
+  --fb-line: #ced0d4;
+  --fb-btn: #e4e6eb;
+  --fb-btn-text: #050505;
+  --fb-hover: rgba(0, 0, 0, .05);
+  --fb-blue: #0866ff;
+  --fb-link: #0866ff;
+  --fb-red: #e41e3f;
+  --fb-sheet: #ffffff;
+  --fb-input: #f0f2f5;
+  --fb-shadow: 0 0 0 7px #050506, 0 0 0 8px #2c2f36, 0 24px 70px rgba(0, 0, 0, .65);
+
+  position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0;
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 26px;
+  background: var(--fb-bg); color: var(--fb-text); box-shadow: var(--fb-shadow);
+  font: 15px/1.3333 Roboto, "Helvetica Neue", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none;
+}
+.fb-phone[data-theme="dark"] {
+  --fb-bg: #242526;
+  --fb-feed: #18191a;
+  --fb-card: #242526;
+  --fb-text: #e4e6eb;
+  --fb-text2: #b0b3b8;
+  --fb-line: #3e4042;
+  --fb-btn: #3a3b3c;
+  --fb-btn-text: #e4e6eb;
+  --fb-hover: rgba(255, 255, 255, .06);
+  --fb-link: #4599ff;
+  --fb-sheet: #242526;
+  --fb-input: #3a3b3c;
+  color-scheme: dark;
+}
+.fb-phone button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.fb-phone.dragging, .fb-phone.dragging * { cursor: grabbing !important; }
+.fb-phone img, .fb-phone video { -webkit-user-drag: none; }
+.fb-phone .fbi { width: 24px; height: 24px; display: block; flex: none; }
+.fb-phone .fbr { width: 18px; height: 18px; display: block; flex: none; border: 2px solid var(--fb-card); border-radius: 50%; box-sizing: content-box; }
+
+/* feed scroll area */
+.fb-screen { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; background: var(--fb-feed); scrollbar-width: none; outline: none; }
+.fb-screen::-webkit-scrollbar { display: none; }
+.fb-feed { display: flex; flex-direction: column; gap: 4px; padding-top: 0; }
+.fb-item { background: var(--fb-card); }
+.fb-end { height: 24px; }
+
+/* ---------- top bar ---------- */
+.fb-top { height: 52px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; background: var(--fb-bg); z-index: 2; }
+.fb-logo { font: 700 30px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -1.3px; color: var(--fb-blue); margin-left: 4px; padding-bottom: 3px; }
+.fb-phone[data-theme="dark"] .fb-logo { color: #e4e6eb; }
+.fb-top-r { margin-left: auto; display: flex; gap: 6px; }
+.fb-ic { position: relative; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; }
+.fb-top .fbi { width: 26px; height: 26px; }
+.fb-top .fbi g, .fb-nav .fbi g { stroke-width: 2.2; }
+.fb-badge {
+  position: absolute; top: -1px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px;
+  background: var(--fb-red); color: #fff; font: 600 11.5px/19px Roboto, Arial, sans-serif; text-align: center;
+  box-shadow: 0 0 0 2px var(--fb-bg);
+}
+
+/* ---------- bottom nav ---------- */
+.fb-nav { height: 56px; flex: none; display: flex; align-items: stretch; background: var(--fb-bg); border-top: 1px solid var(--fb-line); z-index: 2; }
+.fb-nav button { position: relative; flex: 1; display: grid; place-items: center; color: var(--fb-text2); }
+.fb-nav button .fbi { width: 27px; height: 27px; }
+.fb-nav button.on { color: var(--fb-blue); }
+.fb-nav button.on::before { content: ""; position: absolute; left: 14%; right: 14%; top: -1px; height: 3px; background: var(--fb-blue); border-radius: 0 0 3px 3px; }
+.fb-nav .fb-badge { top: 6px; right: calc(50% - 22px); }
+.fb-nav .fb-av { box-shadow: 0 0 0 1px var(--fb-line); }
+
+/* ---------- shared bits ---------- */
+.fb-av { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; background: var(--fb-btn); vertical-align: middle; }
+.fb-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fb-av-ring { box-shadow: 0 0 0 2px var(--fb-card), 0 0 0 4px var(--fb-blue); }
+.fb-media-missing { background: repeating-linear-gradient(45deg, var(--fb-btn) 0 10px, var(--fb-input) 10px 20px); }
+.fb-unknown { padding: 16px; color: var(--fb-text2); }
+.fb-name { font-weight: 600; color: var(--fb-text); }
+.fb-sub { color: var(--fb-text2); font-size: 13px; }
+.fb-link { color: var(--fb-link); font-weight: 600; }
+.fb-hscroll { display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+.fb-hscroll::-webkit-scrollbar { display: none; }
+[data-edit] { cursor: pointer; }
+
+/* ---------- overlays (comments sheet, reel viewer) ---------- */
+.fb-overlay { position: absolute; inset: 0; z-index: 10; }
+.fb-overlay-sheet { background: rgba(0, 0, 0, 0); transition: background .25s; }
+.fb-overlay-sheet.open { background: rgba(0, 0, 0, .45); }
+.fb-overlay-viewer { background: #000; opacity: 0; transition: opacity .2s; }
+.fb-overlay-viewer.open { opacity: 1; }
+
+@media (max-width: 900px) {
+  #fbSettings .btn { min-height: 44px; }
+  html[data-app="fb"] .fb-stage { order: -1; height: 78vh; min-height: 460px; border-bottom: 1px solid var(--line); }
+}
