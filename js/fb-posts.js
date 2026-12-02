@@ -168,5 +168,3 @@ registerAction('fb-post-sound', (el) => {
   else if (on) soundOff.delete(id); else soundOff.add(id);
   el.innerHTML = on ? FBI.sound : FBI.muted;
 });
-  }
-});

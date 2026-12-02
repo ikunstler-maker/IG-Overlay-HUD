@@ -55,7 +55,7 @@ export function newInterests() {
 }
 
 export function demoFeed() {
-  return [
+  const feed = [
     newPost(11, { time: '2d', media: [{ kind: 'gen', seed: 101 }], stats: { reactions: 4200, reactionKinds: ['like', 'love'], comments: 70, shares: 14, views: 0 } }),
     newInterests(),
     newStories(200),
@@ -67,6 +67,9 @@ export function demoFeed() {
       media: [501, 502, 503, 504, 505, 506, 507].map((s) => ({ kind: 'gen', seed: s })), stats: { reactions: 39, reactionKinds: ['like', 'love'], comments: 4, shares: 0, views: 0 } }),
     newPost(41, { author: author(41, { verified: true }), time: '20h', text: 'We waited 13 years for this 🐟', stats: { reactions: 1250, reactionKinds: ['like', 'haha'], comments: 312, shares: 40, views: 0 } }),
   ];
+  // one comment is a sticker, as in the reference
+  Object.assign(feed[0].comments[0], { text: '', sticker: { kind: 'gen', seed: 4242 } });
+  return feed;
 }
 
 export const DEFAULT_FB = () => ({

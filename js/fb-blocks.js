@@ -257,7 +257,7 @@ function wireOverlay() {
   const root = overlayRoot();
   if (wired || !root) return;
   wired = true;
-  let lastWheel = 0;
+  let lastWheel = 0, glide = 0;
   root.addEventListener('wheel', (e) => {
     if (e.target.closest('.fbb-sheet')) return; // the list scrolls natively
     if (!ov || ov.kind !== 'reel' || ov.comments) return;
@@ -275,6 +275,7 @@ function wireOverlay() {
     const viewer = !sheet && e.target.closest('.fbb-rv');
     if (!list && !viewer) return;
     if (list && e.pointerType !== 'mouse') return; // touch scrolls natively
+    cancelAnimationFrame(glide);
     const y0 = e.clientY, top0 = list ? list.scrollTop : 0;
     let moved = false, vel = 0, lastY = y0, lastT = performance.now();
     const k = () => phoneScale() || 1;
@@ -294,8 +295,8 @@ function wireOverlay() {
       root.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true });
       if (list) {
         let v = vel * 16 / k();
-        const step = () => { if (Math.abs(v) < 0.3) return; list.scrollTop -= v; v *= 0.94; requestAnimationFrame(step); };
-        requestAnimationFrame(step);
+        const step = () => { if (Math.abs(v) < 0.3) return; list.scrollTop -= v; v *= 0.94; glide = requestAnimationFrame(step); };
+        glide = requestAnimationFrame(step);
       } else {
         const dy = ev.clientY - y0;
         if (Math.abs(dy) / k() > 60) stepReel(dy < 0 ? 1 : -1);
