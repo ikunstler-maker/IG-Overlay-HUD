@@ -1,0 +1,168 @@
+// Smoke test for Overlay Studio: renders a fixed set of frames, checks the console and runs a short export.
+// Usage:
+//   node scripts/smoke.mjs --save <dir>      record reference frames
+//   node scripts/smoke.mjs --compare <dir>   compare current frames with the reference
+//   add --deps <node_modules dir> to serve Mediabunny locally when jsDelivr is unreachable
+//   add --no-export to skip the export check
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('playwright')); }
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2);
+const arg = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+const saveDir = arg('--save');
+const compareDir = arg('--compare');
+const depsDir = arg('--deps');
+const doExport = !args.includes('--no-export');
+if (!saveDir && !compareDir) { console.error('Pass --save <dir> or --compare <dir>'); process.exit(2); }
+
+const PORT = 8765 + Math.floor(Math.random() * 200);
+const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
+const stop = () => { try { server.kill(); } catch {} };
+process.on('exit', stop);
+await new Promise((r) => setTimeout(r, 800));
+
+const MB_FILES = {
+  'mediabunny.min.mjs': 'mediabunny/dist/bundles/mediabunny.min.mjs',
+  'mediabunny-aac-encoder.min.mjs': '@mediabunny/aac-encoder/dist/bundles/mediabunny-aac-encoder.min.mjs',
+};
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+page.on('console', (m) => {
+  if (m.type() !== 'error') return;
+  if (/fonts\.(googleapis|gstatic)\.com/.test(m.location()?.url || '')) return; // blocked on purpose
+  errors.push(`console: ${m.text()} ${m.location()?.url || ''}`);
+});
+
+// Deterministic run: no web fonts (system fallback), seeded Math.random and ids, fixed clock.
+await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+if (depsDir) {
+  await page.route(/cdn\.jsdelivr\.net/, (r) => {
+    const file = Object.keys(MB_FILES).find((f) => r.request().url().endsWith(f));
+    if (!file) return r.abort();
+    r.fulfill({ path: path.join(depsDir, MB_FILES[file]), contentType: 'text/javascript' });
+  });
+}
+await page.addInitScript(() => {
+  let a = 1234567;
+  Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let n = 0; // slide ids seed the bubble schedule, so make them repeatable too
+  crypto.randomUUID = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+  try { localStorage.clear(); } catch {}
+  // Warm up system fallback fonts (emoji, Arabic, Devanagari) so the app's text-width cache is stable.
+  const g = document.createElement('canvas').getContext('2d');
+  for (const f of ['400 30px system-ui', '600 30px system-ui', '400 30px sans-serif', '700 30px sans-serif']) {
+    g.font = f; g.measureText('Aa Яя ñ हिन्दी العربية 🔥👀😂😍❤️🙌✨😭🎶'); g.fillText('Aa Яя हिन्दी العربية 🔥👀😂', 0, 30);
+  }
+});
+await page.clock.setFixedTime(new Date('2026-06-01T12:00:00Z'));
+
+await page.goto(`http://127.0.0.1:${PORT}/index.html`);
+await page.waitForFunction(() => window.ReelsStudio && window.ReelsStudio.state, null, { timeout: 20000 });
+
+const frames = await page.evaluate(async () => {
+  const S = window.ReelsStudio;
+  const out = {};
+  const makeImage = async (hue) => {
+    const c = document.createElement('canvas'); c.width = 360; c.height = 640;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 360, 640);
+    gr.addColorStop(0, `hsl(${hue} 70% 55%)`); gr.addColorStop(1, `hsl(${hue + 120} 70% 35%)`);
+    g.fillStyle = gr; g.fillRect(0, 0, 360, 640);
+    g.fillStyle = '#fff'; g.fillRect(120, 260, 120, 120);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    return new File([blob], `img${hue}.png`, { type: 'image/png' });
+  };
+  const snap = (name, tt = 0.8) => {
+    const c = document.createElement('canvas'); c.width = 540; c.height = 960;
+    S.renderTo(c, tt);
+    out[name] = c.toDataURL('image/png');
+  };
+  const locales = Object.keys(S.LOCALES);
+  for (const mode of ['reels', 'stories']) {
+    S.setMode(mode);
+    await S.addFiles([await makeImage(mode === 'reels' ? 20 : 200)], mode);
+    S.invalidate();
+    for (const locale of locales) {
+      S.setState({ locale });
+      await S.ensureFonts();
+      snap(`${mode}-${locale}`);
+      snap(`${mode}-${locale}-t3`, 3.1);
+    }
+    S.setState({ locale: 'en' });
+  }
+  S.setMode('reels'); S.invalidate();
+  S.setState({ topBar: { show: true }, track: { kind: 'glasses' }, nav: { variant: 'wide', reelsIcon: 'clapper' } });
+  snap('reels-variant-a');
+  S.setState({ stats: { hideLikes: true }, author: { verified: true, follow: false }, interested: { show: false } });
+  snap('reels-variant-b', 2.4);
+  S.setMode('stories'); S.invalidate();
+  for (const type of ['text', 'link', 'question', 'answer']) S.addSticker(type);
+  await S.ensureFonts();
+  snap('stories-stickers');
+  S.setState({ locale: 'ar' }); await S.ensureFonts();
+  snap('stories-stickers-ar');
+  // UI fingerprint: visible text and control values of the whole page per mode and settings language
+  const fp = () => [document.body.innerText, ...[...document.querySelectorAll('input,select,textarea')].map((e) => `${e.id}|${e.type}|${e.type === 'checkbox' ? e.checked : e.value}|${e.disabled}`)].join('\n');
+  for (const lang of ['en', 'uk']) {
+    S.setUiLang(lang);
+    for (const mode of ['reels', 'stories']) { S.setMode(mode); S.invalidate(); await new Promise((r) => setTimeout(r, 50)); out[`ui-${lang}-${mode}`] = fp(); }
+  }
+  S.setUiLang('en');
+  return out;
+});
+
+let failed = false;
+const names = Object.keys(frames);
+const file = (n) => (n.startsWith('ui-') ? `${n}.txt` : `${n}.png`);
+const data = (n) => (n.startsWith('ui-') ? Buffer.from(frames[n]) : Buffer.from(frames[n].split(',')[1], 'base64'));
+if (saveDir) {
+  fs.mkdirSync(saveDir, { recursive: true });
+  for (const n of names) fs.writeFileSync(path.join(saveDir, file(n)), data(n));
+  console.log(`Saved ${names.length} reference frames/UI snapshots to ${saveDir}`);
+} else {
+  const diffDir = path.join(compareDir, '_diff');
+  let same = 0;
+  for (const n of names) {
+    const ref = path.join(compareDir, file(n));
+    const cur = data(n);
+    if (!fs.existsSync(ref)) { console.log(`MISSING reference: ${n}`); failed = true; continue; }
+    if (Buffer.compare(fs.readFileSync(ref), cur) === 0) { same++; continue; }
+    fs.mkdirSync(diffDir, { recursive: true });
+    fs.writeFileSync(path.join(diffDir, file(n)), cur);
+    console.log(`DIFF: ${n} (current frame saved to ${diffDir})`);
+    failed = true;
+  }
+  console.log(`Frames/UI snapshots identical: ${same}/${names.length}`);
+}
+
+if (doExport) {
+  const res = await page.evaluate(async () => {
+    const S = window.ReelsStudio;
+    S.setMode('stories'); S.invalidate();
+    S.setState({ frame: { w: 360, h: 640 }, stories: { photoDur: 1 }, export: { format: 'webm', fps: 30, audio: false } });
+    await S.runExport();
+    const e = S.lastExport;
+    return e ? { name: e.name, size: e.blob.size } : null;
+  });
+  if (res && res.size > 1000) console.log(`Export OK: ${res.name}, ${res.size} bytes`);
+  else { console.log('Export FAILED', res); failed = true; }
+}
+
+if (errors.length) { console.log(`Console errors (${errors.length}):\n  ${errors.slice(0, 10).join('\n  ')}`); failed = true; }
+else console.log('Console: no errors');
+
+await browser.close();
+stop();
+console.log(failed ? 'SMOKE: FAIL' : 'SMOKE: PASS');
+process.exit(failed ? 1 : 0);

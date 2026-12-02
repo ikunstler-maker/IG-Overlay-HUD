@@ -27,16 +27,17 @@ Solved problems: `docs/TROUBLESHOOTING.md` (grep before debugging). Terms: `docs
 ## Workflow (strict)
 - Plan → owner's OK → code → verify «Готово, коли» → draft PR `[CODE-n] …` → ready → Claude merges own PR itself (squash, owner 2026-12-02: never ask the owner to merge) once local checks pass → Pages live → report.
 - Decision → `docs/decisions/<date>-<code-lower>-<slug>.md` in the same PR. Backlog: new code is a stage or ends with `(not a stage)`.
-- Before pushing: open `index.html` in Playwright (no console errors) and check the changed feature. One PR per batch.
+- Before pushing: `node scripts/smoke.mjs --compare <dir>` against a baseline saved from the base branch with `--save <dir>` (frames, UI text, console, export; `--deps` when jsDelivr is blocked). Intended visual changes → explain each DIFF in the PR. One PR per batch.
 - UI change → `/ui-audit` before marking ready; «UI check» line in the PR.
 - Session todo: current PR only (≤5 items); the rest → `docs/backlog/<area>.md`.
 
 ## Production
 - Live site: GitHub Pages, serves `index.html` from the default branch (https://ikunstler-maker.github.io/IG-Overlay-HUD/). No backend, no DB, no build.
-- Merge → Pages rebuilds; check the live page shows the change. Rollback: only on the owner's word, via a revert PR.
+- Merge → «pages build and deployment» workflow; done when its run for the merge commit is `success` (`gh api repos/ikunstler-maker/IG-Overlay-HUD/actions/runs`). Rollback: only on the owner's word, via a revert PR.
 
 ## Architecture
-- One file `index.html`, no build step; CDN deps pinned in the `importmap` (Mediabunny). Keep it that way unless a decision says otherwise.
+- No build step: `index.html` (markup) + `styles.css` + native ES modules in `js/` (entry `js/main.js`; file map in README). CDN deps pinned in the `importmap` (Mediabunny).
+- A module never reassigns another module's `let`: use the owner's setter (`replaceState`, `setUiLangValue`, `setMusicTrack`, `setSeekDragging`).
 - One renderer: preview and every export frame go through `renderFrame()`; animations depend only on timeline time `t`.
 - All visible strings via `UI_STRINGS` (settings window EN/UK) and `LOCALES` (Instagram UI languages); RTL for Arabic.
 - Code, identifiers, commits in English.
@@ -47,7 +48,7 @@ Solved problems: `docs/TROUBLESHOOTING.md` (grep before debugging). Terms: `docs
 - No AI model IDs in commits/PRs.
 
 ## Token economy
-- `index.html` is ~5000 lines: Grep / Read with offset+limit only. Never read `reference/*.png` unless asked.
+- Open only the module you need (README file map); Grep across `js/`. Never read `reference/*.png` unless asked.
 
 ## Compact instructions
 Keep only: active PR + status, current steps (≤5), unresolved errors, unwritten decisions.

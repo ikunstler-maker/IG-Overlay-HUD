@@ -7,3 +7,4 @@
 | I18N | Instagram UI languages, settings window EN/UK |
 | UI | Settings window, header, shared look |
 | CI | Process, docs, tooling, GitHub Pages |
+| ARCH | File structure, modules, smoke test |
