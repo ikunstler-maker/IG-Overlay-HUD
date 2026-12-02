@@ -5,6 +5,7 @@
 
 /* ---------- interests question ---------- */
 .fbb-int { padding: 14px 12px 12px; }
+.fb-phone:not([data-theme="dark"]) .fbb-int { background: #f8f9fb; }
 .fbb-int-q { font-size: 17px; line-height: 1.3; font-weight: 600; color: var(--fb-text); }
 .fbb-int-sub { margin-top: 8px; font-size: 13px; color: var(--fb-text2); }
 .fbb-int-opts { margin-top: 12px; display: flex; flex-direction: column; gap: 9px; }

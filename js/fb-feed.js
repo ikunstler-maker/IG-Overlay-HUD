@@ -59,6 +59,20 @@ export async function hydrateMedia(root) {
 // ---------- shell ----------
 let screen, feedEl, overlayEl, phoneEl, mounted = false;
 
+function statusBar() {
+  const sb = fbState.statusBar;
+  if (!sb?.show) return '';
+  const lvl = Math.max(0, Math.min(100, Number(sb.battery) || 0));
+  return `<div class="fb-status" data-edit="statusBar">
+    <span class="fb-status-time" data-edit="statusBar.time">${esc(sb.time)}</span>
+    <span class="fb-status-r">
+      <svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+      <svg viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.6 5.6 9a3.4 3.4 0 0 1 4.8 0L8 11.6Zm-4-4.3a5.7 5.7 0 0 1 8 0l1.4-1.5a7.8 7.8 0 0 0-10.8 0L4 7.3ZM1.2 4.3a9.9 9.9 0 0 1 13.6 0L16 3a11.6 11.6 0 0 0-16 0l1.2 1.3Z"/></svg>
+      <span class="fb-batt" data-edit="statusBar.battery"><span class="fb-batt-lvl" style="width:${lvl}%"></span></span>
+    </span>
+  </div>`;
+}
+
 function topBar() {
   const c = fbState.chrome;
   return `<header class="fb-top">
@@ -98,8 +112,16 @@ export function renderFb() {
   if (!mounted || appView !== 'fb') return;
   phoneEl.dataset.theme = fbState.theme === 'dark' ? 'dark' : 'light';
   const top = screen.scrollTop;
-  $('#fbTopSlot').innerHTML = topBar();
+  // keep playing videos across re-renders (typing in the editor re-renders the feed)
+  const vkey = (v, k) => `${v.closest('[data-id]')?.dataset.id}|${v.dataset.fbMedia}|${k}`;
+  const keep = new Map();
+  $$('video[data-fb-media]', feedEl).forEach((v, k) => keep.set(vkey(v, k), v));
+  $('#fbTopSlot').innerHTML = statusBar() + topBar();
   feedEl.innerHTML = renderFeed();
+  $$('video[data-fb-media]', feedEl).forEach((v, k) => {
+    const old = keep.get(vkey(v, k));
+    if (old && old.src) { old.className = v.className; v.replaceWith(old); }
+  });
   $('#fbNavSlot').innerHTML = bottomNav();
   screen.scrollTop = top;
   hydrateMedia(phoneEl);

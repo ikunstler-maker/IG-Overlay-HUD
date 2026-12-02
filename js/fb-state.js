@@ -5,6 +5,7 @@
 //   version, theme: 'light' | 'dark',
 //   me: { name, avatar },                              // «Comment as …», bottom-nav avatar
 //   chrome: { messenger, video, notifications },       // badge texts, '' hides a badge
+//   statusBar: { show, time, battery },                // optional phone status bar above the app
 //   items: [Item]                                      // the feed, top to bottom
 // }
 // Media  = { kind: 'gen', seed, video? } | { kind: 'file', id, video }
@@ -77,6 +78,7 @@ export const DEFAULT_FB = () => ({
   theme: 'light',
   me: { name: 'Alex Rivera', avatar: { kind: 'gen', seed: 999 } },
   chrome: { messenger: '9+', video: '9+', notifications: '7' },
+  statusBar: { show: false, time: '12:30', battery: 80 },
   items: demoFeed(),
 });
 
@@ -160,6 +162,7 @@ export function normalizeFb(s) {
     theme: s.theme === 'dark' ? 'dark' : 'light',
     me: { name: str(me.name, d.me.name), avatar: normMedia(me.avatar) || d.me.avatar },
     chrome: { messenger: str(ch.messenger, d.chrome.messenger), video: str(ch.video, d.chrome.video), notifications: str(ch.notifications, d.chrome.notifications) },
+    statusBar: (() => { const sb = isObj(s.statusBar) ? s.statusBar : {}; return { show: !!sb.show, time: str(sb.time, d.statusBar.time), battery: Math.min(100, num(sb.battery ?? d.statusBar.battery)) }; })(),
     items: s.items.map(normItem).filter(Boolean),
   };
 }

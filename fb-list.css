@@ -53,11 +53,12 @@
   .fbl-row { min-height: 52px; }
   .fbl-handle { width: 26px; font-size: 16px; }
   .fbl-pick { min-height: 44px; }
-  .fbl-btns { gap: 2px; }
-  .fbl-btns .icon-btn { width: 36px; height: 44px; font-size: 14px; }
+  .fbl-row { flex-wrap: wrap; row-gap: 2px; flex-shrink: 0; }
+  .fbl-pick { flex-basis: calc(100% - 40px); }
+  .fbl-btns { flex-basis: 100%; justify-content: flex-end; gap: 6px; }
+  .fbl-btns .icon-btn { width: 44px; height: 44px; font-size: 15px; }
   .fbl-add select, .fbl-add .btn { min-height: 44px; }
 }
 @media (max-width: 400px) {
   .fbl-thumb { width: 30px; height: 38px; }
-  .fbl-btns .icon-btn { width: 34px; }
 }
