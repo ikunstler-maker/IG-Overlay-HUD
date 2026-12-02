@@ -1,4 +1,5 @@
-// Smoke test for Overlay Studio: renders a fixed set of frames, checks the console and runs a short export.
+// Smoke test for Overlay Studio: renders a fixed set of frames (Reels/Stories canvas + Facebook phone screenshots),
+// checks the console and runs a short export.
 // Usage:
 //   node scripts/smoke.mjs --save <dir>      record reference frames
 //   node scripts/smoke.mjs --compare <dir>   compare current frames with the reference
@@ -121,6 +122,58 @@ const frames = await page.evaluate(async () => {
   S.setUiLang('en');
   return out;
 });
+
+// Facebook tab: DOM feed in a phone. Screenshots of the phone (demo videos frozen, CSS animations off),
+// light/dark, scrolled, comments sheet, reel viewer, edit selection; plus the panel's UI text.
+{
+  const phone = page.locator('#fbPhone');
+  const shot = async (name) => {
+    await page.waitForTimeout(350);
+    frames[name] = 'data:image/png;base64,' + (await phone.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css' })).toString('base64');
+  };
+  // a tall window keeps the phone at scale 1: no fractional anti-aliasing between runs
+  await page.setViewportSize({ width: 1280, height: 1100 });
+  await page.evaluate(() => {
+    const F = window.OverlayFb;
+    F.setStaticScenes(true);
+    F.replaceFbState(F.DEFAULT_FB());
+    F.setFbMode('edit');
+    F.setAppView('fb');
+  });
+  await page.waitForTimeout(300);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((th) => window.OverlayFb.updateFb((s) => { s.theme = th; }), theme);
+    await page.evaluate(() => { document.querySelector('#fbScreen').scrollTop = 0; });
+    await shot(`fb-${theme}-top`);
+    await page.evaluate(() => { document.querySelector('#fbScreen').scrollTop = 1250; });
+    await shot(`fb-${theme}-scrolled`);
+    await page.evaluate(() => { document.querySelector('#fbScreen').scrollTop = 2600; });
+    await shot(`fb-${theme}-bottom`);
+  }
+  await page.evaluate(() => { window.OverlayFb.updateFb((s) => { s.theme = 'light'; }); document.querySelector('#fbScreen').scrollTop = 0; });
+  await page.waitForTimeout(100);
+  await page.evaluate(() => document.querySelector('#fbFeed [data-act="open-comments"]').click());
+  await shot('fb-comments');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { document.querySelector('#fbScreen').scrollTop = 1250; });
+  await page.waitForTimeout(100);
+  await page.evaluate(() => document.querySelector('#fbFeed [data-act="open-reel"]').click());
+  await shot('fb-reel');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { document.querySelector('#fbScreen').scrollTop = 0; window.OverlayFb.selectPath('items.0.stats.reactions', 'phone'); });
+  await shot('fb-edit-selected');
+  const fbFp = await page.evaluate(async () => {
+    const out = {};
+    const fp = () => [document.body.innerText, ...[...document.querySelectorAll('#fbLayout input, #fbLayout select, #fbLayout textarea')].map((e) => `${e.id}|${e.type}|${e.type === 'checkbox' ? e.checked : e.value}|${e.disabled}`)].join('\n');
+    for (const lang of ['en', 'uk']) { window.ReelsStudio.setUiLang(lang); await new Promise((r) => setTimeout(r, 100)); out[`ui-${lang}-fb`] = fp(); }
+    window.ReelsStudio.setUiLang('en');
+    window.OverlayFb.selectPath(null, 'panel');
+    window.OverlayFb.setAppView('ig');
+    return out;
+  });
+  Object.assign(frames, fbFp);
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
 
 let failed = false;
 const names = Object.keys(frames);
