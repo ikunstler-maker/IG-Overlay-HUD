@@ -138,10 +138,10 @@ function markSelected(scroll) {
     $('.fbl-pick', li)?.setAttribute('aria-pressed', String(on));
     if (on) row = li;
   }
-  if (row && scroll) revealRow(row);
+  if (row && scroll) revealRow(row, scroll === 'panel-too');
 }
 /** Brings the row into view inside the list and the settings panel (never scrolls the page itself). */
-function revealRow(row) {
+function revealRow(row, panelToo = true) {
   if ($('#fbListSec') && !$('#fbListSec').open) return;
   const fit = (box, r, pad = 6) => {
     const b = box.getBoundingClientRect();
@@ -150,7 +150,7 @@ function revealRow(row) {
   };
   if (ul.scrollHeight > ul.clientHeight + 1) fit(ul, row.getBoundingClientRect());
   const panel = $('#fbSettings');
-  if (panel && panel.scrollHeight > panel.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(panel).overflowY)) fit(panel, row.getBoundingClientRect(), 12);
+  if (panelToo && panel && panel.scrollHeight > panel.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(panel).overflowY)) fit(panel, row.getBoundingClientRect(), 12);
 }
 
 /** Runs a feed change and keeps the selection on the same item (by id) when its index moves. */
@@ -309,5 +309,5 @@ export function initFbList() {
     ul.scrollTop = top;
     setupDnD();
   });
-  onSelect(() => markSelected(true));
+  onSelect((path, source) => markSelected(source === 'list' ? 'panel-too' : source === 'phone' ? 'list-only' : false));
 }
