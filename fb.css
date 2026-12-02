@@ -114,5 +114,6 @@ html[data-app="fb"] #btnExportTop { display: none; }
 .fb-overlay-viewer.open { opacity: 1; }
 
 @media (max-width: 900px) {
+  #fbSettings .btn { min-height: 44px; }
   html[data-app="fb"] .fb-stage { order: -1; height: 78vh; min-height: 460px; border-bottom: 1px solid var(--line); }
 }
