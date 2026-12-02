@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [],
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./**/*.png)",
+      "Read(./**/*.jpg)",
+      "Read(./**/*.webp)",
+      "Read(./**/*.mp4)",
+      "Read(./**/*.min.js)",
+      "Read(./**/*.map)"
+    ]
+  }
+}
