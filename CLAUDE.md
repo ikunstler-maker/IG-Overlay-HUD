@@ -25,7 +25,7 @@ Solved problems: `docs/TROUBLESHOOTING.md` (grep before debugging). Terms: `docs
 - Compact hints at turning points: 🟢🗜️ / 🟡🗜️ / 🔴🗜️ / 🆕💬 (`docs/communication.md`).
 
 ## Workflow (strict)
-- Plan → owner's OK → code → verify «Готово, коли» → draft PR `[CODE-n] …` → ready → merge (owner's word) → Pages live → report.
+- Plan → owner's OK → code → verify «Готово, коли» → draft PR `[CODE-n] …` → ready → Claude merges own PR itself (squash, owner 2026-12-02: never ask the owner to merge) once local checks pass → Pages live → report.
 - Decision → `docs/decisions/<date>-<code-lower>-<slug>.md` in the same PR. Backlog: new code is a stage or ends with `(not a stage)`.
 - Before pushing: open `index.html` in Playwright (no console errors) and check the changed feature. One PR per batch.
 - UI change → `/ui-audit` before marking ready; «UI check» line in the PR.
