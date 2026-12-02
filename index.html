@@ -1029,6 +1029,7 @@ const UI_STRINGS = {
 
 const UI_LANG_KEY = 'reels-overlay-studio:uiLang';
 let uiLang = 'en';
+function setUiLangValue(lang) { uiLang = lang; }
 try { const v = localStorage.getItem(UI_LANG_KEY); if (v === 'en' || v === 'uk') uiLang = v; } catch (_) {}
 
 function t(key, vars) {
@@ -1539,6 +1540,7 @@ const DEFAULT_STATE = {
 };
 
 let state = structuredClone(DEFAULT_STATE);
+function replaceState(next) { state = next; } // modules cannot reassign an imported binding
 
 function sanitizeState(s) {
   s.frame.w = clamp(Math.round(s.frame.w / 2) * 2, 240, 4096);
@@ -2093,6 +2095,7 @@ const lists = { reels: [], stories: [] };
 const curList = () => lists[state.mode];
 const allClips = () => [...lists.reels, ...lists.stories];
 let music = null;        // {file, url, name, duration}
+function setMusicTrack(m) { music = m; }
 let tlCache = null;
 const EMPTY_DURATION = 10;
 
@@ -3135,6 +3138,7 @@ function updatePlayButton() {
 }
 let lastUiUpdate = 0;
 let seekDragging = false;
+function setSeekDragging(v) { seekDragging = v; }
 function updateTransport(force = false) {
   const now = performance.now();
   if (!force && now - lastUiUpdate < 60) return;
@@ -3463,7 +3467,7 @@ async function setMusic(file) {
     throw new Error(t('music.cantPlay'));
   }
   if (music) URL.revokeObjectURL(music.url);
-  music = { file, url, name: file.name, duration: Number.isFinite(a.duration) ? a.duration : Infinity };
+  setMusicTrack({ file, url, name: file.name, duration: Number.isFinite(a.duration) ? a.duration : Infinity });
   a.removeAttribute('src');
   player.prune();
   renderMusic();
@@ -3472,7 +3476,7 @@ async function setMusic(file) {
 function removeMusic() {
   if (!music) return;
   const url = music.url;
-  music = null;
+  setMusicTrack(null);
   player.prune();
   URL.revokeObjectURL(url);
   renderMusic();
@@ -4037,7 +4041,7 @@ function setMode(mode) {
 }
 function setUiLang(lang) {
   if (!UI_STRINGS[lang]) return;
-  uiLang = lang;
+  setUiLangValue(lang);
   try { localStorage.setItem(UI_LANG_KEY, lang); } catch (_) {}
   applyUi();
 }
@@ -4140,7 +4144,7 @@ function bindControls() {
   $('#btnReset').addEventListener('click', async () => {
     if (!confirm(t('reset.confirm'))) return;
     const mode = state.mode;
-    state = structuredClone(DEFAULT_STATE);
+    replaceState(structuredClone(DEFAULT_STATE));
     state.mode = mode;
     invalidateTimeline();
     await loadAllAvatars();
@@ -4174,8 +4178,8 @@ function bindControls() {
   // Транспорт
   $('#btnPlay').addEventListener('click', () => (pv.playing ? pause() : play()));
   const seekEl = $('#seek');
-  seekEl.addEventListener('pointerdown', () => { seekDragging = true; });
-  window.addEventListener('pointerup', () => { seekDragging = false; });
+  seekEl.addEventListener('pointerdown', () => { setSeekDragging(true); });
+  window.addEventListener('pointerup', () => { setSeekDragging(false); });
   seekEl.addEventListener('input', () => seek(parseFloat(seekEl.value)));
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Space') return;
@@ -4340,7 +4344,7 @@ async function loadPresetFile(file) {
     pause();
     // Пресет — це вигляд інтерфейсу; відкрита вкладка (Reels / Stories) лишається, як і після «Скинути все»
     const mode = state.mode;
-    state = sanitizeState(deepMerge(DEFAULT_STATE, obj));
+    replaceState(sanitizeState(deepMerge(DEFAULT_STATE, obj)));
     state.mode = mode;
     edit.selected = null;
     invalidateTimeline();
@@ -4997,7 +5001,7 @@ window.ReelsStudio = {
   get state() { return state; },
   renderFrame, formatCount, formatAgo, randomizeStats, nickError, Nick, applyReferencePreset, addFiles, getTimeline,
   ensureFonts, loadAllAvatars, seek, play, pause, requestRender, setMode, setUiLang, addSticker, randomComment, LOCALES, wrapLines, sanitizeState, previewR, stickerHandle, stickerCenter,
-  setState(patch) { state = sanitizeState(deepMerge(DEFAULT_STATE, { ...state, ...patch })); afterFrameChange(); onStateChange(); },
+  setState(patch) { replaceState(sanitizeState(deepMerge(DEFAULT_STATE, { ...state, ...patch }))); afterFrameChange(); onStateChange(); },
   renderTo(canvas, tt, opts = {}) {
     const tl = getTimeline();
     renderFrame(canvas.getContext('2d'), tt, state, canvas.width, canvas.height, { layers: opts.layers || player.layers(tl, tt), total: opts.total ?? displayTotal(), clipProgress: clipProgressAt(tl, tt), tl });
