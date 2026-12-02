@@ -21,7 +21,7 @@ Solved problems: `docs/TROUBLESHOOTING.md` (grep before debugging). Terms: `docs
 - Message only with (a) plan, (b) a blocker only the owner can lift, (c) the final report. Wait for CI/Pages inside the turn.
 - Mid-work decisions → `AskUserQuestion` card, each option states its consequence.
 - Report: 1) status + «CODE · n/N» (`✅ РОБОТУ ЗАВЕРШЕНО` / `⏳ Ще працюю у фоні` / `🟡 Злито, ще не на сайті` / `⌨️ Потрібна ваша дія` / `❌ Не вдалося`); 2) **Що потрібно від вас**; 3) **Що зроблено** (2–4 bullets); 4) **Що на сайті** (commit + PR link).
-- The session's last message always starts with a status. Change live on Pages → separate two-line `🚀 **ЗМІНИ ВЖЕ НА САЙТІ — <CODE> · n/N**` / `Версія <commit> · <Pages URL> · фонових задач немає`.
+- The session's last message always starts with a status. Change live on Pages → separate two-line `🚀 **ЗМІНИ ВЖЕ НА САЙТІ — <CODE> · n/N**` / `Версія <commit> · ikunstler-maker.github.io/IG-Overlay-HUD · фонових задач немає`.
 - Compact hints at turning points: 🟢🗜️ / 🟡🗜️ / 🔴🗜️ / 🆕💬 (`docs/communication.md`).
 
 ## Workflow (strict)
@@ -32,7 +32,7 @@ Solved problems: `docs/TROUBLESHOOTING.md` (grep before debugging). Terms: `docs
 - Session todo: current PR only (≤5 items); the rest → `docs/backlog/<area>.md`.
 
 ## Production
-- Live site: GitHub Pages, serves `index.html` from the default branch (Pages URL: <confirm with owner>). No backend, no DB, no build.
+- Live site: GitHub Pages, serves `index.html` from the default branch (https://ikunstler-maker.github.io/IG-Overlay-HUD/). No backend, no DB, no build.
 - Merge → Pages rebuilds; check the live page shows the change. Rollback: only on the owner's word, via a revert PR.
 
 ## Architecture
