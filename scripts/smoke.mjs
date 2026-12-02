@@ -199,6 +199,28 @@ if (saveDir) {
   console.log(`Frames/UI snapshots identical: ${same}/${names.length}`);
 }
 
+// saved presets: save → change → open → same settings and clips; .ospreset file round trip; damaged file is refused
+{
+  const res = await page.evaluate(async () => {
+    const S = window.ReelsStudio, P = window.OverlayPresets;
+    S.setMode('reels');
+    const nick = S.state.author.nickname, clips = S.clips.length;
+    await P.save('ig', 'smoke');
+    const [p] = await P.list();
+    S.setState({ author: { nickname: 'changed.nick' } });
+    await P.open(p.id);
+    const ok1 = S.state.author.nickname === nick && S.clips.length === clips;
+    const blob = await P.pack(p.id);
+    await P.importFile(new File([blob], 'smoke.ospreset'), 'ig');
+    await P.importFile(new File(['not a preset'], 'bad.ospreset'), 'ig');
+    const list = await P.list();
+    for (const x of list) await P.remove(x.id);
+    return { ok1, n: list.length, left: (await P.list()).length };
+  });
+  if (res.ok1 && res.n === 2 && res.left === 0) console.log('Presets OK: save, open, file round trip');
+  else { console.log('Presets FAILED', res); failed = true; }
+}
+
 if (doExport) {
   const res = await page.evaluate(async () => {
     const S = window.ReelsStudio;

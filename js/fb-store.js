@@ -45,6 +45,17 @@ export async function putMedia(blob) {
   return { kind: 'file', id, video: (blob.type || '').startsWith('video/') };
 }
 
+/** Stores a blob under a known id (restoring a saved preset). The id stays protected from GC for a minute. */
+export async function putMediaAs(blob, id) {
+  pending.add(id);
+  setTimeout(() => pending.delete(id), 60000);
+  await tx('readwrite', (s) => s.put(blob, id));
+}
+/** The stored Blob for a media id, or null. */
+export function getMediaBlob(id) {
+  return tx('readonly', (s) => s.get(id)).then((b) => b || null).catch(() => null);
+}
+
 /** Object URL for a stored media id, or null when it is missing. */
 const inflight = new Map(); // id -> Promise<url|null>, so parallel calls share one object URL
 export function getMediaUrl(id) {
