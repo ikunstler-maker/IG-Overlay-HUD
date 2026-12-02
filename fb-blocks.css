@@ -1,0 +1,167 @@
+/* =====================================================================
+   Facebook tab — feed blocks (interests, stories, reels), reel viewer, comments sheet (FB-3).
+   Feed and sheet colours only via the theme tokens from fb.css; the reel viewer is always black.
+   ===================================================================== */
+
+/* ---------- interests question ---------- */
+.fbb-int { padding: 14px 12px 12px; }
+.fbb-int-q { font-size: 17px; line-height: 1.3; font-weight: 600; color: var(--fb-text); }
+.fbb-int-sub { margin-top: 8px; font-size: 13px; color: var(--fb-text2); }
+.fbb-int-opts { margin-top: 12px; display: flex; flex-direction: column; gap: 9px; }
+.fb-phone .fbb-int-opt {
+  height: 36px; width: 100%; border-radius: 8px; background: var(--fb-btn); color: var(--fb-btn-text);
+  font-size: 15px; font-weight: 500; text-align: center; padding: 0 12px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fbb-int-opt:active { filter: brightness(.94); }
+.fbb-int-thanks {
+  min-height: 72px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 8px; background: var(--fb-input); color: var(--fb-text); font-size: 15px; font-weight: 500;
+}
+.fbb-int-thanks .fbi { color: var(--fb-blue); width: 22px; height: 22px; }
+
+/* ---------- block header (Stories / Reels) ---------- */
+.fbb-head { height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; color: var(--fb-text); }
+.fbb-head-ic .fbi { width: 22px; height: 22px; }
+.fbb-head-title { font-size: 15px; font-weight: 500; }
+.fbb-head-r { margin-left: auto; display: flex; }
+.fbb-head-btn { width: 36px; height: 36px; display: grid; place-items: center; color: var(--fb-text2); }
+.fb-phone .fbb-head-btn .fbi { width: 22px; height: 22px; }
+
+/* ---------- horizontal rows ---------- */
+.fbb-row { gap: 6px; padding: 0 12px 12px; scroll-padding: 0 12px; }
+.fbb-row::after { content: ""; flex: 0 0 6px; } /* right padding inside a scroller */
+.fbb-cover { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+
+/* stories */
+.fbb-story {
+  position: relative; flex: 0 0 108px; height: 190px; border-radius: 12px; overflow: hidden;
+  background: var(--fb-btn); box-shadow: inset 0 0 0 1px var(--fb-line);
+}
+.fbb-story-media { position: absolute; inset: 0; }
+.fbb-story::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 45%; pointer-events: none;
+  background: linear-gradient(to top, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0));
+}
+.fbb-story-av { position: absolute; left: 8px; top: 8px; z-index: 1; line-height: 0; }
+.fbb-story-av .fb-av-ring { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--fb-blue); }
+.fbb-story-name {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 1;
+  color: #fff; font-size: 13px; font-weight: 600; line-height: 1.2; text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+
+/* reels */
+.fbb-reels { gap: 9px; }
+.fb-phone .fbb-reel {
+  position: relative; flex: 0 0 248px; height: 430px; border-radius: 14px; overflow: hidden;
+  background: var(--fb-btn); display: block; padding: 0;
+}
+
+/* ---------- reel viewer (always black, like the app) ---------- */
+.fbb-rv { position: absolute; inset: 0; background: #000; color: #fff; overflow: hidden; touch-action: none; }
+.fbb-rv-media { position: absolute; left: 0; right: 0; top: 0; bottom: 84px; background: #111; }
+.fbb-rv-shade {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 84px; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, .35), rgba(0, 0, 0, 0) 14%, rgba(0, 0, 0, 0) 66%, rgba(0, 0, 0, .55));
+}
+.fbb-from-below .fbb-rv-media, .fbb-from-below .fbb-rv-info, .fbb-from-below .fbb-rv-rail { animation: fbbUp .26s ease-out; }
+.fbb-from-above .fbb-rv-media, .fbb-from-above .fbb-rv-info, .fbb-from-above .fbb-rv-rail { animation: fbbDown .26s ease-out; }
+@keyframes fbbUp { from { transform: translateY(60px); opacity: .3; } }
+@keyframes fbbDown { from { transform: translateY(-60px); opacity: .3; } }
+
+.fbb-rv-top { position: absolute; left: 0; right: 0; top: 6px; height: 44px; display: flex; align-items: center; padding: 0 6px; }
+.fbb-rv-top-r { margin-left: auto; display: flex; gap: 4px; }
+.fb-phone .fbb-rv-ic { width: 44px; height: 44px; display: grid; place-items: center; color: #fff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+.fb-phone .fbb-rv-ic .fbi { width: 26px; height: 26px; }
+.fb-phone .fbb-rv-circle .fbi { width: 26px; height: 26px; padding: 3px; border: 2px solid #fff; border-radius: 50%; box-sizing: border-box; }
+
+.fbb-rv-rail {
+  position: absolute; right: 4px; bottom: 118px; width: 52px;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.fb-phone .fbb-rv-act {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; color: #fff; min-width: 44px;
+  font-size: 13px; font-weight: 500; text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+.fb-phone .fbb-rv-act .fbi { width: 28px; height: 28px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
+.fb-phone .fbb-rv-more .fbi { width: 22px; height: 22px; }
+
+.fbb-rv-info { position: absolute; left: 12px; right: 64px; bottom: 98px; display: flex; flex-direction: column; gap: 8px; }
+.fbb-rv-cap {
+  font-size: 14px; line-height: 1.3; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fbb-rv-author { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fbb-rv-author .fb-av { box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
+.fbb-rv-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fbb-rv-name {
+  display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 15px; font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+}
+.fbb-rv-name > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fb-phone .fbb-rv-name .fbi { width: 15px; height: 15px; }
+.fbb-rv-music { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12.5px; color: rgba(255, 255, 255, .92); }
+.fbb-rv-music span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fb-phone .fbb-rv-music .fbi { width: 13px; height: 13px; }
+.fb-phone .fbb-rv-follow {
+  flex: none; height: 26px; padding: 0 11px; border-radius: 8px; color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, .75); background: rgba(0, 0, 0, .12); font-size: 14px; font-weight: 600;
+}
+
+.fbb-rv-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; display: flex; align-items: center; padding: 0 12px 14px; }
+.fbb-rv-input {
+  flex: 1; height: 38px; border: 1.5px solid rgba(255, 255, 255, .85); border-radius: 19px;
+  display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; color: #fff; font-size: 15px;
+}
+.fbb-rv-input span { flex: 1; color: rgba(255, 255, 255, .85); }
+.fb-phone .fbb-rv-input .fbi { width: 22px; height: 22px; }
+
+/* ---------- comments sheet ---------- */
+.fbb-cwrap { position: absolute; inset: 0; z-index: 2; }
+.fbb-cwrap.nested { background: rgba(0, 0, 0, 0); transition: background .25s; }
+.fbb-cwrap.nested.in { background: rgba(0, 0, 0, .45); }
+.fbb-dim { position: absolute; inset: 0; cursor: pointer; }
+.fbb-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 92%;
+  display: flex; flex-direction: column; background: var(--fb-sheet); color: var(--fb-text);
+  border-radius: 12px 12px 0 0; transform: translateY(100%); transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, .15);
+}
+.fbb-cwrap.in .fbb-sheet { transform: none; }
+.fbb-grab { height: 18px; display: grid; place-items: center; flex: none; }
+.fbb-grab span { width: 40px; height: 4px; border-radius: 2px; background: var(--fb-line); }
+.fbb-sh-top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 4px 12px 8px; font-size: 15px; }
+.fbb-sh-reacts { display: flex; align-items: center; gap: 4px; }
+.fbb-sh-badges { display: flex; }
+.fbb-sh-badges .fbr { border-color: var(--fb-sheet); }
+.fbb-sh-badges .fbr + .fbr { margin-left: -5px; }
+.fbb-sh-shares { color: var(--fb-text); }
+.fbb-sh-sort { flex: none; display: flex; align-items: center; gap: 4px; padding: 10px 12px 12px; font-size: 15px; font-weight: 600; }
+.fb-phone .fbb-sh-sort .fbi { width: 18px; height: 18px; }
+
+.fbb-sh-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 12px 8px; }
+.fbb-sh-list::-webkit-scrollbar { display: none; }
+.fbb-sh-empty { padding: 40px 0; text-align: center; color: var(--fb-text2); }
+
+.fbb-cm { display: flex; gap: 9px; padding: 4px 0 6px; }
+.fbb-cm > .fb-av { margin-top: 2px; }
+.fbb-cm-main { flex: 1; min-width: 0; }
+.fbb-cm-head { font-size: 13px; line-height: 1.3; }
+.fbb-cm-name { font-weight: 600; color: var(--fb-text); }
+.fbb-cm-time { color: var(--fb-text2); }
+.fbb-cm-text { margin-top: 2px; font-size: 15px; line-height: 1.33; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fbb-cm-sticker { margin-top: 4px; width: 100px; height: 100px; border-radius: 8px; overflow: hidden; }
+.fbb-cm-foot { display: flex; align-items: center; margin-top: 4px; min-height: 26px; }
+.fb-phone .fbb-cm-reply { font-size: 12.5px; font-weight: 600; color: var(--fb-text2); padding: 2px 0; }
+.fbb-cm-votes { margin-left: auto; display: flex; gap: 18px; padding-right: 4px; }
+.fb-phone .fbb-cm-vote { display: flex; align-items: center; gap: 4px; color: var(--fb-text2); font-size: 12.5px; }
+.fb-phone .fbb-cm-vote .fbi { width: 18px; height: 18px; }
+.fbb-cm-nolikes:empty { display: none; }
+
+.fbb-sh-bottom { flex: none; padding: 8px 12px 12px; border-top: 1px solid var(--fb-line); background: var(--fb-sheet); }
+.fbb-sh-input {
+  height: 38px; border-radius: 19px; background: var(--fb-input); color: var(--fb-text2);
+  display: flex; align-items: center; padding: 0 14px; font-size: 15px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
