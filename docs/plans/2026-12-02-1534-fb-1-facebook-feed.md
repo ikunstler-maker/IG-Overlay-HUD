@@ -2,7 +2,7 @@
 title: Overlay Studio FB - розділ Facebook зі стрічкою, редагуванням і записом екрана
 code: FB-1…FB-6
 when: 2026.12.02-1534
-status: approved
+status: done
 ---
 
 ## 🧭 Суть

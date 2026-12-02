@@ -43,15 +43,18 @@ export async function putMedia(blob) {
 }
 
 /** Object URL for a stored media id, or null when it is missing. */
-export async function getMediaUrl(id) {
-  if (urlCache.has(id)) return urlCache.get(id);
-  try {
-    const blob = await tx('readonly', (s) => s.get(id));
+const inflight = new Map(); // id -> Promise<url|null>, so parallel calls share one object URL
+export function getMediaUrl(id) {
+  if (urlCache.has(id)) return Promise.resolve(urlCache.get(id));
+  if (inflight.has(id)) return inflight.get(id);
+  const p = tx('readonly', (s) => s.get(id)).then((blob) => {
     if (!blob) return null;
     const url = URL.createObjectURL(blob);
     urlCache.set(id, url);
     return url;
-  } catch (_) { return null; }
+  }).catch(() => null).finally(() => inflight.delete(id));
+  inflight.set(id, p);
+  return p;
 }
 export function cachedMediaUrl(id) { return urlCache.get(id) || null; }
 

@@ -2,7 +2,7 @@
 // Labels are English on purpose (owner's decision: the Facebook mock-up is shown in English).
 import {
   registerRenderer, registerAction, esc, mediaHtml, avatarHtml, openOverlay, closeOverlay,
-  overlayOpen, overlayRoot, itemOf, hydrateMedia, phoneScale, fbState,
+  overlayOpen, overlayRoot, itemOf, hydrateMedia, phoneScale, fbState, suppressNextClick,
 } from './fb-feed.js';
 import { fbCount, onFbChange } from './fb-state.js';
 import { FBI, REACTION } from './fb-icons.js';
@@ -55,7 +55,7 @@ registerRenderer('stories', (item, index, ctx) => {
 
 // ---------- reels row ----------
 registerRenderer('reels', (item, index, ctx) => {
-  const cards = (item.items || []).map((r, k) => `<button type="button" class="fbb-reel" data-act="open-reel" data-reel="${k}" aria-label="Open reel">
+  const cards = (item.items || []).map((r, k) => `<button type="button" class="fbb-reel" data-act="open-reel" data-reel="${k}" data-edit="${ctx.path}.items.${k}.media" aria-label="Open reel">
       ${mediaHtml(r.media, { cls: 'fbb-cover', w: 540, h: 960 })}
     </button>`).join('');
   return `${headerRow(FBI.reels, 'Reels')}<div class="fb-hscroll fbb-row fbb-reels">${cards}</div>`;
@@ -158,7 +158,7 @@ function commentHtml(c, path) {
     : `<div class="fbb-cm-text"${ed(`${path}.text`)}>${esc(c.text)}</div>`;
   const likes = +c.likes > 0 ? `<span${ed(`${path}.likes`)}>${esc(fbCount(c.likes))}</span>` : `<span class="fbb-cm-nolikes"${ed(`${path}.likes`)}></span>`;
   return `<div class="fbb-cm">
-    ${avatarHtml(c.author?.avatar, 36, { edit: `${path}.author.avatar` })}
+    ${avatarHtml(c.author?.avatar, 40, { edit: `${path}.author.avatar` })}
     <div class="fbb-cm-main">
       <div class="fbb-cm-head"><span class="fbb-cm-name"${ed(`${path}.author.name`)}>${esc(c.author?.name)}</span><span class="fbb-cm-time"> · <span${ed(`${path}.time`)}>${esc(c.time)}</span></span></div>
       ${body}
@@ -291,8 +291,9 @@ function wireOverlay() {
     const up = (ev) => {
       window.removeEventListener('pointermove', mv);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
       if (!moved) return;
-      root.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true });
+      suppressNextClick();
       if (list) {
         let v = vel * 16 / k();
         const step = () => { if (Math.abs(v) < 0.3) return; list.scrollTop -= v; v *= 0.94; glide = requestAnimationFrame(step); };
@@ -304,5 +305,6 @@ function wireOverlay() {
     };
     window.addEventListener('pointermove', mv);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   });
 }

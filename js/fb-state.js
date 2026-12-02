@@ -93,7 +93,9 @@ function load() {
   } catch (_) {}
   return DEFAULT_FB();
 }
-const save = debounce(() => { try { localStorage.setItem(KEY, JSON.stringify(fbState)); } catch (_) {} }, 250);
+const saveNow = () => { try { localStorage.setItem(KEY, JSON.stringify(fbState)); } catch (_) {} };
+const save = debounce(saveNow, 250);
+if (typeof window !== 'undefined') window.addEventListener('pagehide', saveNow);
 
 const listeners = new Set();
 export function onFbChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }

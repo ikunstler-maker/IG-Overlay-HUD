@@ -78,6 +78,7 @@ html[data-app="fb"] #btnExportTop { display: none; }
 .fb-top-r { margin-left: auto; display: flex; gap: 6px; }
 .fb-ic { position: relative; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; }
 .fb-top .fbi { width: 26px; height: 26px; }
+.fb-top .fbi g, .fb-nav .fbi g { stroke-width: 2.2; }
 .fb-badge {
   position: absolute; top: -1px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px;
   background: var(--fb-red); color: #fff; font: 600 11.5px/19px Roboto, Arial, sans-serif; text-align: center;

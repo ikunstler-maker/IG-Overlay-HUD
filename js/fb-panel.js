@@ -43,6 +43,7 @@ export function initFbPanel() {
   $('#fbReset').addEventListener('click', async () => {
     if (!confirm(t('fb.resetConfirm'))) return;
     replaceFbState(DEFAULT_FB());
+    const scr = $('#fbScreen'); if (scr) scr.scrollTop = 0;
     await gcMedia(usedMediaIds());
     toast(t('fb.resetDone'), 'ok');
   });

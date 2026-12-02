@@ -94,7 +94,7 @@ function renderFeed() {
 }
 
 export function renderFb() {
-  if (!mounted) return;
+  if (!mounted || appView !== 'fb') return;
   phoneEl.dataset.theme = fbState.theme === 'dark' ? 'dark' : 'light';
   const top = screen.scrollTop;
   $('#fbTopSlot').innerHTML = topBar();
@@ -138,6 +138,9 @@ function syncVideos() {
 }
 
 // ---------- drag-to-scroll with momentum (wheel and touch scroll natively) ----------
+// After a drag the browser may fire a click on release; swallow only that one (time-limited, never a later real click).
+let suppressUntil = 0;
+export function suppressNextClick() { suppressUntil = performance.now() + 120; }
 function setupDragScroll() {
   let down = null, moved = false, vel = 0, lastY = 0, lastT = 0, raf = 0;
   screen.addEventListener('pointerdown', (e) => {
@@ -158,12 +161,11 @@ function setupDragScroll() {
     lastY = e.clientY; lastT = now;
   });
   window.addEventListener('pointerup', () => {
+    phoneEl.classList.remove('dragging');
     if (!down) return;
     down = null;
-    phoneEl.classList.remove('dragging');
     if (!moved) return;
-    // swallow the click that follows a drag
-    screen.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
+    suppressNextClick();
     let v = vel * 16 / scale;
     const step = () => {
       if (Math.abs(v) < 0.3) return;
@@ -182,14 +184,17 @@ function setupDragScroll() {
     const mv = (ev) => {
       const dx = ev.clientX - x0;
       if (Math.abs(dx) > 4) hmoved = true;
-      if (hmoved) { row.scrollLeft = left0 - dx / scale; down = null; }
+      if (hmoved) { row.scrollLeft = left0 - dx / scale; down = null; phoneEl.classList.remove('dragging'); }
     };
     const up = () => {
       window.removeEventListener('pointermove', mv);
-      if (hmoved) row.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (hmoved) suppressNextClick();
     };
     window.addEventListener('pointermove', mv);
-    window.addEventListener('pointerup', up, { once: true });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   });
 }
 
@@ -227,13 +232,21 @@ export function initFb() {
   onAppViewChange(applyView);
   onFbChange(renderFb);
   phoneEl.addEventListener('click', (e) => {
+    if (performance.now() < suppressUntil) { e.stopPropagation(); e.preventDefault(); suppressUntil = 0; }
+  }, true);
+  phoneEl.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
     if (!el || !phoneEl.contains(el)) return;
     const fn = actions.get(el.dataset.act);
     if (fn) { e.preventDefault(); fn(el, e); }
   });
   registerAction('close-overlay', () => closeOverlay());
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && appView === 'fb' && overlayOpen()) closeOverlay(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || appView !== 'fb' || !overlayOpen()) return;
+    // a comments sheet over the reel viewer closes first, the viewer stays
+    const nestedClose = overlayEl.querySelector('.fbb-cwrap.nested [data-act="fbb-close-sheet"]');
+    if (nestedClose) nestedClose.click(); else closeOverlay();
+  });
   setupDragScroll();
   new ResizeObserver(layoutPhone).observe($('#fbStage'));
   window.addEventListener('resize', layoutPhone);
