@@ -20,6 +20,8 @@
 <link rel="stylesheet" href="fb.css">
 <link rel="stylesheet" href="fb-posts.css">
 <link rel="stylesheet" href="fb-blocks.css">
+<link rel="stylesheet" href="fb-list.css">
+<link rel="stylesheet" href="fb-editor.css">
 </head>
 <body>
 <header class="app-header">
@@ -354,13 +356,35 @@
         <p class="note" data-i18n="fb.dropHint">You can also drop files on the page: they become one new post at the top.</p>
         <p class="note" data-i18n="fb.hint">Scroll the feed with the mouse wheel, the touchpad or by dragging.</p>
         <div class="fb-row-btns">
+          <button type="button" class="btn" id="fbSaveJson" data-i18n="fb.saveJson">Save feed (JSON)</button>
+          <button type="button" class="btn" id="fbLoadJson" data-i18n="fb.loadJson">Load feed (JSON)</button>
+          <input type="file" id="fbJsonFile" accept="application/json,.json" hidden>
+        </div>
+        <div class="fb-row-btns">
           <button type="button" class="btn" id="fbReset" data-i18n="fb.reset">Reset to the demo feed</button>
           <button type="button" class="btn" id="fbClearMedia" data-i18n="fb.clear">Remove my photos and videos</button>
         </div>
       </div>
     </details>
+    <details class="sec" id="fbListSec" open>
+      <summary data-i18n="sec.fbItems">Feed items</summary>
+      <div class="sec-body" id="fbList"></div>
+    </details>
+    <details class="sec" id="fbEditorSec" open>
+      <summary data-i18n="sec.fbEditor">Selected item</summary>
+      <div class="sec-body" id="fbEditor"></div>
+    </details>
+    <details class="sec" id="fbGlobalSec">
+      <summary data-i18n="sec.fbGlobal">Your profile and badges</summary>
+      <div class="sec-body" id="fbGlobal"></div>
+    </details>
   </aside>
   <main class="stage fb-stage" id="fbStage">
+    <div class="fb-toolbar" id="fbToolbar" role="group" data-i18n-aria="fb.mode">
+      <button type="button" class="btn" data-fb-mode="edit" aria-pressed="true" data-i18n="fb.modeEdit">Edit</button>
+      <button type="button" class="btn" data-fb-mode="view" aria-pressed="false" data-i18n="fb.modeView">View</button>
+      <span class="fb-toolbar-hint" data-i18n="fb.modeHint">Edit: click anything in the phone to change it. View: the phone works like the app.</span>
+    </div>
     <div class="fb-phone-holder" id="fbPhoneHolder">
       <div class="fb-phone" id="fbPhone" data-theme="light" role="region" data-i18n-aria="fb.phoneAria">
         <div id="fbTopSlot"></div>

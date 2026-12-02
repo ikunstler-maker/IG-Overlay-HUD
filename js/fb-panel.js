@@ -2,7 +2,7 @@
 // The full item editor with click-to-edit arrives in FB-4.
 import { $, $$, toast } from './utils.js';
 import { t } from './ui-lang.js';
-import { DEFAULT_FB, fbState, newPost, onFbChange, replaceFbState, updateFb, usedMediaIds } from './fb-state.js';
+import { DEFAULT_FB, FB_TYPES, fbState, newPost, onFbChange, replaceFbState, updateFb, usedMediaIds } from './fb-state.js';
 import { clearAllMedia, gcMedia, putMedia } from './fb-store.js';
 import { randSeed } from './fb-fake.js';
 import { setFbFileDrop } from './app-view.js';
@@ -40,6 +40,29 @@ export function initFbPanel() {
   $('#fbAddFiles').addEventListener('click', () => input.click());
   input.addEventListener('change', async () => { await addPostFromFiles(input.files); input.value = ''; });
   setFbFileDrop(addPostFromFiles);
+  // JSON: structure only; your photos/videos stay in IndexedDB of this browser
+  $('#fbSaveJson').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(fbState, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'facebook-feed.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(t('fb.jsonNote'), '');
+  });
+  const jsonIn = $('#fbJsonFile');
+  $('#fbLoadJson').addEventListener('click', () => jsonIn.click());
+  jsonIn.addEventListener('change', async () => {
+    const f = jsonIn.files?.[0];
+    jsonIn.value = '';
+    if (!f) return;
+    try {
+      const s = JSON.parse(await f.text());
+      if (!s || s.version !== 1 || !Array.isArray(s.items)) throw new Error('format');
+      replaceFbState({ ...DEFAULT_FB(), ...s, items: s.items.filter((it) => FB_TYPES.includes(it?.type)) });
+      toast(t('fb.jsonLoaded'), 'ok');
+    } catch (_) { toast(t('fb.jsonBad'), 'err'); }
+  });
   $('#fbReset').addEventListener('click', async () => {
     if (!confirm(t('fb.resetConfirm'))) return;
     replaceFbState(DEFAULT_FB());

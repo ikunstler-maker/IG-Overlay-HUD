@@ -9,6 +9,5 @@ Plan: `docs/plans/2026-12-02-1534-fb-1-facebook-feed.md`. FB-1…FB-3 (waves 1�
 ## Known gaps / follow-ups
 - Phone status bar (time, battery) — not in the references (not a stage).
 - Edit mode vs interaction mode toggle for FB-4 (clicks currently interact) (not a stage).
-- Remove the stray test screenshots `fb3/postsheet.png`, `fb3/thanks.png` (deleting them was blocked in the session; needs the owner's OK) (not a stage).
 - Visual polish from the FB-1…3 review: interests card background #f8f9fb in light theme, sound button without a circle on some video posts (not a stage).
 - Header tab buttons are 32 px tall on phones, below the 44 px rule (was so before FB) (not a stage).
