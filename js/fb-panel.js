@@ -2,7 +2,7 @@
 // The full item editor with click-to-edit arrives in FB-4.
 import { $, $$, toast } from './utils.js';
 import { t } from './ui-lang.js';
-import { DEFAULT_FB, FB_TYPES, fbState, newPost, onFbChange, replaceFbState, updateFb, usedMediaIds } from './fb-state.js';
+import { DEFAULT_FB, fbState, newPost, normalizeFb, onFbChange, replaceFbState, updateFb, usedMediaIds } from './fb-state.js';
 import { clearAllMedia, gcMedia, putMedia } from './fb-store.js';
 import { randSeed } from './fb-fake.js';
 import { setFbFileDrop } from './app-view.js';
@@ -56,12 +56,18 @@ export function initFbPanel() {
     const f = jsonIn.files?.[0];
     jsonIn.value = '';
     if (!f) return;
+    const prev = fbState;
+    let next = null;
+    try { next = normalizeFb(JSON.parse(await f.text())); } catch (_) {}
+    if (!next) { toast(t('fb.jsonBad'), 'err'); return; }
     try {
-      const s = JSON.parse(await f.text());
-      if (!s || s.version !== 1 || !Array.isArray(s.items)) throw new Error('format');
-      replaceFbState({ ...DEFAULT_FB(), ...s, items: s.items.filter((it) => FB_TYPES.includes(it?.type)) });
+      replaceFbState(next);
       toast(t('fb.jsonLoaded'), 'ok');
-    } catch (_) { toast(t('fb.jsonBad'), 'err'); }
+    } catch (err) {
+      console.error(err);
+      replaceFbState(prev); // never keep a state the phone cannot show
+      toast(t('fb.jsonBad'), 'err');
+    }
   });
   $('#fbReset').addEventListener('click', async () => {
     if (!confirm(t('fb.resetConfirm'))) return;

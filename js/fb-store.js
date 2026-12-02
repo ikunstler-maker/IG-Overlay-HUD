@@ -35,8 +35,11 @@ export function newMediaId() {
 }
 
 /** Stores a File/Blob and returns a media ref for fb-state. */
+const pending = new Set(); // ids stored but maybe not yet referenced by the feed
 export async function putMedia(blob) {
   const id = newMediaId();
+  pending.add(id);
+  setTimeout(() => pending.delete(id), 60000);
   await tx('readwrite', (s) => s.put(blob, id));
   urlCache.set(id, URL.createObjectURL(blob));
   return { kind: 'file', id, video: (blob.type || '').startsWith('video/') };
@@ -68,7 +71,7 @@ export async function deleteMedia(id) {
 export async function gcMedia(keep) {
   let keys = [];
   try { keys = await tx('readonly', (s) => s.getAllKeys()); } catch (_) { return 0; }
-  const drop = keys.filter((k) => !keep.has(k));
+  const drop = keys.filter((k) => !keep.has(k) && !pending.has(k));
   for (const k of drop) await deleteMedia(k);
   return drop.length;
 }

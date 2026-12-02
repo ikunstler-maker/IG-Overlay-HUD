@@ -22,11 +22,11 @@ Object.assign(UI_STRINGS.en, {
 });
 Object.assign(UI_STRINGS.uk, {
   'fbl.addWhat': 'Що додати', 'fbl.add': 'Додати',
-  'fbl.new.photo': 'Допис із фото', 'fbl.new.text': 'Текстовий допис', 'fbl.new.video': 'Допис із відео', 'fbl.new.multi': 'Допис із 5 фото',
-  'fbl.new.stories': 'Рядок сторіз', 'fbl.new.reels': 'Рядок рілсів', 'fbl.new.interests': 'Питання про інтереси',
-  'fbl.t.photo': 'Допис із фото', 'fbl.t.photos': 'Фото ({n})', 'fbl.t.video': 'Допис із відео', 'fbl.t.text': 'Текстовий допис',
-  'fbl.t.stories': 'Сторіз', 'fbl.t.reels': 'Рілси', 'fbl.t.interests': 'Питання про інтереси',
-  'fbl.nStories': 'Сторіз: {n}', 'fbl.nReels': 'Рілсів: {n}',
+  'fbl.new.photo': 'Пост із фото', 'fbl.new.text': 'Текстовий пост', 'fbl.new.video': 'Пост із відео', 'fbl.new.multi': 'Пост із 5 фото',
+  'fbl.new.stories': 'Рядок сторіз', 'fbl.new.reels': 'Рядок Reels', 'fbl.new.interests': 'Питання про інтереси',
+  'fbl.t.photo': 'Пост із фото', 'fbl.t.photos': 'Фото ({n})', 'fbl.t.video': 'Пост із відео', 'fbl.t.text': 'Текстовий пост',
+  'fbl.t.stories': 'Сторіз', 'fbl.t.reels': 'Reels', 'fbl.t.interests': 'Питання про інтереси',
+  'fbl.nStories': 'Сторіз: {n}', 'fbl.nReels': 'Reels: {n}',
   'fbl.up': 'Вище', 'fbl.down': 'Нижче', 'fbl.dup': 'Дублювати', 'fbl.del': 'Видалити', 'fbl.drag': 'Перетягніть, щоб змінити порядок',
   'fbl.delConfirm': 'Видалити «{name}» зі стрічки?',
   'fbl.empty': 'Стрічка порожня. Виберіть тип вище й натисніть «Додати».',
@@ -163,7 +163,7 @@ function changeKeepingSelection(fn) {
   if (selId == null) return;
   const ni = fbState.items.findIndex((x) => x.id === selId);
   if (ni < 0) selectPath(null, 'list');
-  else if (ni !== si) selectPath('items.' + ni + rest, 'list');
+  else if (ni !== si) selectPath('items.' + ni + rest, 'reorder');
 }
 
 // ---------- actions ----------
@@ -223,7 +223,7 @@ function onListClick(e) {
   else if (act === 'dup') {
     const copy = cloneWithNewIds(it);
     changeKeepingSelection((s) => { s.items.splice(i + 1, 0, copy); });
-    selectPath('items.' + (i + 1), 'list');
+    selectPath('items.' + (i + 1), 'reorder');
   } else if (act === 'del') {
     if (!confirm(t('fbl.delConfirm', { name: itemLabel(it) + (itemSub(it) ? ' · ' + short(itemSub(it), 40) : '') }))) return;
     changeKeepingSelection((s) => { const k = s.items.findIndex((x) => x.id === it.id); if (k >= 0) s.items.splice(k, 1); });

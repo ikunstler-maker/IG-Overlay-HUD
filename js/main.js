@@ -40,10 +40,10 @@ async function init() {
   setupExportDialog();
   setupStickerUI();
   setupCanvasInteraction();
-  initFbPanel();
-  initFbList();
-  initFbEditor();
-  initFb();
+  // the Facebook tab must never stop the Reels/Stories builder from starting
+  for (const fn of [initFbPanel, initFbList, initFbEditor, initFb]) {
+    try { fn(); } catch (err) { console.error('Facebook tab:', err); }
+  }
   applyUi();
   layoutPreview();
   new ResizeObserver(layoutPreview).observe($('#stageInner'));

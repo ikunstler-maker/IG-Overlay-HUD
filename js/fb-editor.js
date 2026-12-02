@@ -44,16 +44,16 @@ Object.assign(UI_STRINGS.en, {
 });
 Object.assign(UI_STRINGS.uk, {
   'fbe.hint': 'Натисніть будь-що в телефоні або виберіть пункт у списку.',
-  'fbe.type.post': 'Допис', 'fbe.type.stories': 'Сторіз', 'fbe.type.reels': 'Reels', 'fbe.type.interests': 'Питання про інтереси',
+  'fbe.type.post': 'Пост', 'fbe.type.stories': 'Сторіз', 'fbe.type.reels': 'Reels', 'fbe.type.interests': 'Питання про інтереси',
   'fbe.itemN': 'пункт {n} з {total}',
   'fbe.author': 'Автор', 'fbe.name': "Ім'я", 'fbe.avatar': 'Аватарка', 'fbe.upload': 'Завантажити…', 'fbe.randAvatar': 'Випадкова аватарка',
   'fbe.randName': "Випадкове ім'я", 'fbe.verified': 'Позначка верифікації', 'fbe.follow': 'Кнопка «Follow»',
-  'fbe.post': 'Допис', 'fbe.time': 'Час', 'fbe.timePh': '2d, 20h, Just now', 'fbe.privacy': 'Хто бачить',
+  'fbe.post': 'Пост', 'fbe.time': 'Час', 'fbe.timePh': '2d, 20h, Just now', 'fbe.privacy': 'Хто бачить',
   'fbe.public': 'Усі', 'fbe.friends': 'Друзі',
   'fbe.music': 'Музика', 'fbe.musicShow': 'Показувати трек', 'fbe.artist': 'Виконавець', 'fbe.title': 'Назва', 'fbe.text': 'Текст',
   'fbe.media': 'Фото й відео', 'fbe.addFiles': 'Додати з пристрою…', 'fbe.addDemo': 'Демо-картинка', 'fbe.asVideo': 'Відео',
   'fbe.isVideo': 'Ваше відео', 'fbe.left': 'Ліворуч', 'fbe.right': 'Праворуч', 'fbe.remove': 'Видалити',
-  'fbe.noMedia': 'Фото ще немає: допис показує лише текст.',
+  'fbe.noMedia': 'Фото ще немає: пост показує лише текст.',
   'fbe.picture': 'Картинка', 'fbe.replace': 'Замінити…', 'fbe.randPic': 'Випадкова демо-картинка',
   'fbe.stats': 'Лічильники', 'fbe.reactions': 'Реакції', 'fbe.kinds': 'Значки реакцій', 'fbe.comments': 'Коментарі',
   'fbe.shares': 'Поширення', 'fbe.views': 'Перегляди', 'fbe.likes': 'Вподобання', 'fbe.saves': 'Збереження',
@@ -64,7 +64,7 @@ Object.assign(UI_STRINGS.uk, {
   'fbe.stickerNote': 'Коментар зі стікером показує картинку замість тексту.',
   'fbe.up': 'Вище', 'fbe.down': 'Нижче',
   'fbe.cards': 'Картки сторіз', 'fbe.cardN': 'Картка {n}', 'fbe.addCard': 'Додати картку',
-  'fbe.reelN': 'Reel {n}', 'fbe.addReel': 'Додати reel', 'fbe.caption': 'Підпис',
+  'fbe.reelN': 'Reel {n}', 'fbe.addReel': 'Додати Reel', 'fbe.caption': 'Підпис',
   'fbe.question': 'Питання', 'fbe.sub': 'Підрядок', 'fbe.options': 'Відповіді', 'fbe.optN': 'Відповідь {n}', 'fbe.addOpt': 'Додати відповідь',
   'fbe.meName': "Ваше ім'я («Comment as …»)", 'fbe.meAvatar': 'Ваша аватарка', 'fbe.badges': 'Значки на верхній панелі',
   'fbe.bMessenger': 'Messenger', 'fbe.bVideo': 'Відео', 'fbe.bNotif': 'Сповіщення',
@@ -337,6 +337,7 @@ const MULT = { k: 1e3, 'к': 1e3, 'тис': 1e3, m: 1e6, 'м': 1e6, 'млн': 1e
 export function parseCount(s) {
   s = String(s).trim().replace(/[\s '’_]/g, '').toLowerCase();
   if (s === '') return 0;
+  if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // 4.200 / 1.234.567
   const m = /^(\d+(?:[.,]\d+)*)(k|m|b|к|м|тис|млн)?\.?$/.exec(s);
   if (!m) return null;
   const num = m[2] ? parseFloat(m[1].replace(/,/g, '.')) * MULT[m[2]] : parseFloat(m[1].replace(/,/g, ''));
@@ -527,7 +528,8 @@ function scrollToField(el, block, behavior) {
   else d = rel - (h - r.height) / 2;
   if (Math.abs(d) < 1) return;
   if (own) panel.scrollTo({ top: panel.scrollTop + d, behavior });
-  else window.scrollTo({ top: window.scrollY + d, behavior });
+  else if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo({ top: window.scrollY + d, behavior });
+  // desktop: the page itself never scrolls (the header must stay in place)
 }
 function flash(el) {
   el.classList.remove('fbe-flash');
@@ -550,9 +552,8 @@ function reveal(path, source) {
   const box = isCtl ? (el.closest('.fbe-field') || el) : el;
   const itemRoot = /^items\.\d+$/.test(matched);
   let focusEl = isCtl ? el : null;
-  if (!focusEl && !(itemRoot && source === 'list')) {
-    focusEl = $$(FOCUSABLE, el).find((x) => x.getClientRects().length && !x.closest('details:not([open])')) || null;
-  }
+  // a group (media, avatar, music, sticker…) is only flashed: focusing its first control could make
+  // Enter/Space delete or replace something by accident
   if (focusEl) { programmatic = true; focusEl.focus({ preventScroll: true }); programmatic = false; }
   scrollToField(box, itemRoot ? 'start' : 'center', 'smooth');
   flash(box);
@@ -565,7 +566,7 @@ function handleSelect(path, source) {
   }
   const i = itemIndexOf(path);
   if (i !== curIdx || itemKey(i) !== curKey) { curIdx = i; renderEditor(); }
-  if (path && i != null && (source === 'phone' || source === 'list')) reveal(path, source);
+  if (path && i != null && (source === 'phone' || source === 'list')) reveal(path, source); // 'reorder': no scroll
 }
 
 export function initFbEditor() {

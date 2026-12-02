@@ -264,7 +264,9 @@ export function initFb() {
   mounted = true;
   $('#tabFb').addEventListener('click', () => setAppView('fb'));
   onAppViewChange(applyView);
-  onFbChange(renderFb);
+  // many edits per second (typing) → one phone render per frame
+  let raf = 0;
+  onFbChange(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderFb); });
   phoneEl.addEventListener('click', (e) => {
     if (performance.now() < suppressUntil) { e.stopPropagation(); e.preventDefault(); suppressUntil = 0; }
   }, true);
@@ -286,6 +288,9 @@ export function initFb() {
     if (nestedClose) nestedClose.click(); else closeOverlay();
   });
   setupDragScroll();
+  // desktop: the page never scrolls (the panel and the phone scroll on their own); focus/scroll side effects must not push the header up
+  const wide = window.matchMedia('(min-width: 901px)');
+  window.addEventListener('scroll', () => { if (appView === 'fb' && wide.matches && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); });
   new ResizeObserver(layoutPhone).observe($('#fbStage'));
   window.addEventListener('resize', layoutPhone);
   applyView();
