@@ -18,7 +18,7 @@
 //             Reel = { id, author, media, caption, music: { artist, title }, stats: { likes, comments, shares, saves }, comments: [Comment] }
 //   interests { id, type, question, sub, options: [string] }
 import { debounce } from './utils.js';
-import { fakeAuthor, fakeCaption, fakeComments, fakeTrack } from './fb-fake.js';
+import { fakeAuthor, fakeCaption, fakeComments, fakeName, fakeTrack } from './fb-fake.js';
 
 const KEY = 'overlay-studio:fb';
 export const FB_TYPES = ['post', 'stories', 'reels', 'interests'];
@@ -86,12 +86,82 @@ export function replaceFbState(next) { fbState = next; save(); emit(); }
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const s = JSON.parse(raw);
-      if (s && s.version === 1 && Array.isArray(s.items)) return { ...DEFAULT_FB(), ...s, items: s.items.filter((it) => FB_TYPES.includes(it?.type)) };
-    }
+    if (raw) return normalizeFb(JSON.parse(raw)) || DEFAULT_FB();
   } catch (_) {}
   return DEFAULT_FB();
+}
+
+// ---------- normalisation: any stored or loaded JSON becomes a complete, well-typed state ----------
+const REACTION_KINDS = ['like', 'love', 'haha', 'wow', 'care'];
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const str = (v, d = '') => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : d);
+const num = (v) => Math.max(0, Math.min(1e12, Math.floor(Number(v) || 0)));
+const list = (v) => (Array.isArray(v) ? v : []);
+function normMedia(m) {
+  if (!isObj(m)) return null;
+  if (m.kind === 'file' && typeof m.id === 'string' && m.id) return { kind: 'file', id: m.id, video: !!m.video };
+  if (m.kind === 'gen') return { kind: 'gen', seed: num(m.seed) || 1, ...(m.video ? { video: true } : {}) };
+  return null;
+}
+function normAuthor(a, seed) {
+  a = isObj(a) ? a : {};
+  return { name: str(a.name, fakeName(seed)), avatar: normMedia(a.avatar) || { kind: 'gen', seed }, verified: !!a.verified, follow: a.follow !== false };
+}
+const normComment = (c, k) => (isObj(c) ? {
+  id: str(c.id) || fbId('c'), author: normAuthor(c.author, 700 + k), time: str(c.time), text: str(c.text),
+  sticker: normMedia(c.sticker), likes: num(c.likes),
+} : null);
+const normComments = (v) => list(v).map(normComment).filter(Boolean);
+function normItem(it, i) {
+  if (!isObj(it)) return null;
+  const id = str(it.id) || fbId('x');
+  if (it.type === 'post') {
+    const st = isObj(it.stats) ? it.stats : {};
+    const mu = isObj(it.music) ? it.music : {};
+    const kinds = list(st.reactionKinds).filter((k) => REACTION_KINDS.includes(k));
+    return {
+      id, type: 'post', author: normAuthor(it.author, i + 1), time: str(it.time), privacy: it.privacy === 'friends' ? 'friends' : 'public',
+      music: { show: !!mu.show, artist: str(mu.artist), title: str(mu.title) }, text: str(it.text),
+      media: list(it.media).map(normMedia).filter(Boolean),
+      stats: { reactions: num(st.reactions), reactionKinds: kinds.length ? kinds : ['like'], comments: num(st.comments), shares: num(st.shares), views: num(st.views) },
+      comments: normComments(it.comments),
+    };
+  }
+  if (it.type === 'stories') {
+    return { id, type: 'stories', items: list(it.items).filter(isObj).map((s, k) => ({
+      id: str(s.id) || fbId('st'), author: normAuthor(s.author, i * 10 + k + 1), media: normMedia(s.media) || { kind: 'gen', seed: i * 10 + k + 1 },
+    })) };
+  }
+  if (it.type === 'reels') {
+    return { id, type: 'reels', items: list(it.items).filter(isObj).map((r, k) => {
+      const st = isObj(r.stats) ? r.stats : {};
+      const mu = isObj(r.music) ? r.music : {};
+      return {
+        id: str(r.id) || fbId('r'), author: normAuthor(r.author, i * 10 + k + 1), media: normMedia(r.media) || { kind: 'gen', seed: i * 10 + k + 1, video: true },
+        caption: str(r.caption), music: { artist: str(mu.artist), title: str(mu.title) },
+        stats: { likes: num(st.likes), comments: num(st.comments), shares: num(st.shares), saves: num(st.saves) },
+        comments: normComments(r.comments),
+      };
+    }) };
+  }
+  if (it.type === 'interests') {
+    return { id, type: 'interests', question: str(it.question), sub: str(it.sub), options: list(it.options).map((o) => str(o)) };
+  }
+  return null;
+}
+/** Returns a complete state built from untrusted JSON, or null when it is not a saved Facebook feed. */
+export function normalizeFb(s) {
+  if (!isObj(s) || s.version !== 1 || !Array.isArray(s.items)) return null;
+  const d = DEFAULT_FB();
+  const me = isObj(s.me) ? s.me : {};
+  const ch = isObj(s.chrome) ? s.chrome : {};
+  return {
+    version: 1,
+    theme: s.theme === 'dark' ? 'dark' : 'light',
+    me: { name: str(me.name, d.me.name), avatar: normMedia(me.avatar) || d.me.avatar },
+    chrome: { messenger: str(ch.messenger, d.chrome.messenger), video: str(ch.video, d.chrome.video), notifications: str(ch.notifications, d.chrome.notifications) },
+    items: s.items.map(normItem).filter(Boolean),
+  };
 }
 const saveNow = () => { try { localStorage.setItem(KEY, JSON.stringify(fbState)); } catch (_) {} };
 const save = debounce(saveNow, 250);

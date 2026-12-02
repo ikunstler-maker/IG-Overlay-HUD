@@ -1,0 +1,63 @@
+/* Facebook tab: feed items list in the left panel (FB-4). Look follows the Reels clip list (.clips / .clip). */
+.fbl-add { display: flex; gap: 8px; align-items: stretch; }
+.fbl-add select { flex: 1; min-width: 0; }
+.fbl-add .btn { flex: none; }
+
+.fbl-list {
+  list-style: none; margin: 0; padding: 2px; display: flex; flex-direction: column; gap: 6px;
+  max-height: min(52vh, 440px); overflow-y: auto; overscroll-behavior: contain;
+}
+.fbl-row {
+  display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 2px; min-height: 48px;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel3);
+}
+.fbl-row.is-sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.fbl-row.dragging { opacity: .45; }
+.fbl-row.drop-before { box-shadow: 0 -2px 0 var(--accent); }
+.fbl-row.drop-after { box-shadow: 0 2px 0 var(--accent); }
+
+.fbl-handle {
+  flex: none; align-self: stretch; display: grid; place-items: center; width: 18px;
+  cursor: grab; color: var(--faint); font-size: 14px; user-select: none; touch-action: none;
+}
+.fbl-row.dragging .fbl-handle { cursor: grabbing; }
+
+.fbl-pick {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 2px; margin: 0;
+  background: transparent; border: 0; border-radius: 5px; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.fbl-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.fbl-thumb {
+  position: relative; flex: none; width: 34px; height: 42px; border-radius: 5px; overflow: hidden;
+  background: var(--panel2); border: 1px solid var(--line);
+}
+.fbl-thumb img, .fbl-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fbl-glyph { display: grid; place-items: center; color: var(--muted); font-weight: 700; font-size: 13px; }
+.fbl-play {
+  position: absolute; right: 2px; bottom: 2px; font-size: 8px; line-height: 1; padding: 2px 3px;
+  border-radius: 4px; background: var(--panel); color: var(--text); opacity: .85;
+}
+
+.fbl-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.fbl-name, .fbl-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fbl-name { font-weight: 500; font-size: 12.5px; }
+.fbl-sub { color: var(--faint); font-size: 11.5px; }
+.fbl-row.is-sel .fbl-sub { color: var(--muted); }
+
+.fbl-btns { display: flex; gap: 3px; flex: none; }
+.fbl-btns .icon-btn { width: 23px; height: 23px; font-size: 11.5px; }
+.fbl-btns .icon-btn:disabled { opacity: .35; cursor: default; }
+
+@media (max-width: 900px) {
+  .fbl-row { min-height: 52px; }
+  .fbl-handle { width: 26px; font-size: 16px; }
+  .fbl-pick { min-height: 44px; }
+  .fbl-btns { gap: 2px; }
+  .fbl-btns .icon-btn { width: 36px; height: 44px; font-size: 14px; }
+  .fbl-add select, .fbl-add .btn { min-height: 44px; }
+}
+@media (max-width: 400px) {
+  .fbl-thumb { width: 30px; height: 38px; }
+  .fbl-btns .icon-btn { width: 34px; }
+}

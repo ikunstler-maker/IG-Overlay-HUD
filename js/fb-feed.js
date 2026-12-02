@@ -13,6 +13,7 @@ import { getMediaUrl, cachedMediaUrl } from './fb-store.js';
 import { avatarSvg, sceneSvg } from './fb-fake.js';
 import { FBI } from './fb-icons.js';
 import { appView, onAppViewChange, setAppView } from './app-view.js';
+import { NAV_ACTS, fbMode, itemIndexOf, onFbModeChange, onSelect, selectPath, selectedPath, setFbMode } from './fb-edit.js';
 
 export const esc = escapeHtml;
 export const PHONE_W = 390, PHONE_H = 844;
@@ -198,13 +199,46 @@ function setupDragScroll() {
   });
 }
 
+// ---------- edit mode: highlight the selected field, follow panel selection ----------
+function markSelected() {
+  const path = selectedPath();
+  for (const el of $$('.fb-sel', phoneEl)) if (el.dataset.edit !== path || fbMode !== 'edit') el.classList.remove('fb-sel');
+  if (!path || fbMode !== 'edit') return;
+  for (const el of $$('[data-edit]', phoneEl)) if (el.dataset.edit === path) el.classList.add('fb-sel');
+}
+function applyMode() {
+  phoneEl.dataset.fbmode = fbMode;
+  for (const b of $$('[data-fb-mode]')) b.setAttribute('aria-pressed', String(b.dataset.fbMode === fbMode));
+  markSelected();
+}
+function setupEditMode() {
+  for (const b of $$('[data-fb-mode]')) b.addEventListener('click', () => setFbMode(b.dataset.fbMode));
+  onFbModeChange(applyMode);
+  let raf = 0;
+  new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(markSelected); }).observe(phoneEl, { childList: true, subtree: true });
+  onSelect((path, source) => {
+    markSelected();
+    if (source === 'phone' || !path) return;
+    // chosen in the panel: bring the item (or the field) into view in the feed
+    const i = itemIndexOf(path);
+    if (i == null || overlayOpen()) return;
+    const target = $('[data-edit="' + CSS.escape(path) + '"]', feedEl) || $('.fb-item[data-index="' + i + '"]', feedEl);
+    if (!target) return;
+    const tr = target.getBoundingClientRect(), sr = screen.getBoundingClientRect();
+    if (tr.top >= sr.top && tr.bottom <= sr.bottom) return;
+    screen.scrollTo({ top: screen.scrollTop + (tr.top - sr.top) / scale - 60, behavior: 'smooth' });
+  });
+  applyMode();
+}
+
 // ---------- phone scale to fit the stage ----------
 let scale = 1;
 function layoutPhone() {
   const stage = $('#fbStage');
   if (!stage || appView !== 'fb') return;
   const r = stage.getBoundingClientRect();
-  const k = Math.min(1, (r.width - 32) / (PHONE_W + 16), (r.height - 32) / (PHONE_H + 16));
+  const bar = $('#fbToolbar')?.getBoundingClientRect().height || 0;
+  const k = Math.min(1, (r.width - 32) / (PHONE_W + 16), (r.height - 32 - (bar ? bar + 14 : 0)) / (PHONE_H + 16));
   scale = Math.max(0.3, k);
   const holder = $('#fbPhoneHolder');
   holder.style.width = `${PHONE_W * scale}px`;
@@ -230,16 +264,22 @@ export function initFb() {
   mounted = true;
   $('#tabFb').addEventListener('click', () => setAppView('fb'));
   onAppViewChange(applyView);
-  onFbChange(renderFb);
+  // many edits per second (typing) → one phone render per frame
+  let raf = 0;
+  onFbChange(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderFb); });
   phoneEl.addEventListener('click', (e) => {
     if (performance.now() < suppressUntil) { e.stopPropagation(); e.preventDefault(); suppressUntil = 0; }
   }, true);
   phoneEl.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
+    const editEl = fbMode === 'edit' ? e.target.closest('[data-edit]') : null;
+    if (editEl && phoneEl.contains(editEl)) { e.preventDefault(); selectPath(editEl.dataset.edit, 'phone'); }
     if (!el || !phoneEl.contains(el)) return;
+    if (fbMode === 'edit' && !NAV_ACTS.has(el.dataset.act)) return; // likes, See more, sound: only in view mode
     const fn = actions.get(el.dataset.act);
     if (fn) { e.preventDefault(); fn(el, e); }
   });
+  setupEditMode();
   registerAction('close-overlay', () => closeOverlay());
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || appView !== 'fb' || !overlayOpen()) return;
@@ -248,6 +288,9 @@ export function initFb() {
     if (nestedClose) nestedClose.click(); else closeOverlay();
   });
   setupDragScroll();
+  // desktop: the page never scrolls (the panel and the phone scroll on their own); focus/scroll side effects must not push the header up
+  const wide = window.matchMedia('(min-width: 901px)');
+  window.addEventListener('scroll', () => { if (appView === 'fb' && wide.matches && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); });
   new ResizeObserver(layoutPhone).observe($('#fbStage'));
   window.addEventListener('resize', layoutPhone);
   applyView();

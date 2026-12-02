@@ -15,6 +15,9 @@ import { addSticker, buildStickerUI, setupStickerUI } from './stickers-ui.js';
 import { afterFrameChange, applyReferencePreset, applyUi, bindControls, onStateChange, randomizeStats, refreshAvatarPreviews, setMode, setUiLang } from './settings-ui.js';
 import { initFb, renderFb } from './fb-feed.js';
 import { initFbPanel, addPostFromFiles } from './fb-panel.js';
+import { initFbList } from './fb-list.js';
+import { initFbEditor } from './fb-editor.js';
+import { selectPath, setFbMode } from './fb-edit.js';
 import { fbState, replaceFbState, updateFb, DEFAULT_FB } from './fb-state.js';
 import { setAppView } from './app-view.js';
 import './fb-posts.js';
@@ -37,8 +40,10 @@ async function init() {
   setupExportDialog();
   setupStickerUI();
   setupCanvasInteraction();
-  initFbPanel();
-  initFb();
+  // the Facebook tab must never stop the Reels/Stories builder from starting
+  for (const fn of [initFbPanel, initFbList, initFbEditor, initFb]) {
+    try { fn(); } catch (err) { console.error('Facebook tab:', err); }
+  }
   applyUi();
   layoutPreview();
   new ResizeObserver(layoutPreview).observe($('#stageInner'));
@@ -54,7 +59,7 @@ async function init() {
 }
 
 // Невеликий API для автоматичних перевірок у консолі/тестах
-window.OverlayFb = { get state() { return fbState; }, replaceFbState, updateFb, DEFAULT_FB, renderFb, addPostFromFiles, setAppView };
+window.OverlayFb = { get state() { return fbState; }, replaceFbState, updateFb, DEFAULT_FB, renderFb, addPostFromFiles, setAppView, selectPath, setFbMode };
 window.ReelsStudio = {
   get state() { return state; },
   renderFrame, formatCount, formatAgo, randomizeStats, nickError, Nick, applyReferencePreset, addFiles, getTimeline,

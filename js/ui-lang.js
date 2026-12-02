@@ -6,7 +6,7 @@ export const UI_STRINGS = {
     'tabs.aria': 'Builder', 'ui.langGroup': 'Settings language',
     'btn.export': 'Export', 'btn.close': 'Close', 'btn.cancel': 'Cancel',
     'tabs.fb': 'Facebook', 'sec.fbFeed': 'Facebook feed', 'fb.theme': 'Theme', 'fb.light': 'Light', 'fb.dark': 'Dark',
-    'fb.hint': 'Scroll the feed with the mouse wheel, the touchpad or by dragging. Tap «comments» under a post or a reel in the Reels row to open it. All names, photos and comments are invented.',
+    'fb.hint': 'Scroll the feed with the mouse wheel, the touchpad or by dragging. All names, photos and comments are invented.',
     'fb.add': 'Add a post from your photos or videos…', 'fb.dropHint': 'You can also drop files on the page: they become one new post at the top.',
     'fb.reset': 'Reset to the demo feed', 'fb.clear': 'Remove my photos and videos',
     'fb.noMedia': 'Choose photos or videos', 'fb.added': 'New post with {n} file(s) added to the top of the feed',
@@ -14,6 +14,12 @@ export const UI_STRINGS = {
     'fb.resetConfirm': 'Replace the whole feed with the demo feed? Your posts will be removed.', 'fb.resetDone': 'Demo feed restored',
     'fb.clearConfirm': 'Remove all your photos and videos from the browser? Posts stay, with demo pictures instead.', 'fb.cleared': 'Your photos and videos were removed',
     'fb.phoneAria': 'Facebook feed preview',
+    'sec.fbItems': 'Feed items', 'sec.fbEditor': 'Selected item', 'sec.fbGlobal': 'Your profile and badges',
+    'fb.mode': 'Phone mode', 'fb.modeEdit': '✏️ Edit', 'fb.modeView': '▶️ View',
+    'fb.modeHint': 'Edit: click anything in the phone to change it in the settings panel. View: the phone works like the app (for recording).',
+    'fb.saveJson': 'Save feed (JSON)', 'fb.loadJson': 'Load feed (JSON)', 'fb.jsonLoaded': 'Feed loaded',
+    'fb.jsonBad': 'The file is damaged or is not a saved Facebook feed',
+    'fb.jsonNote': 'Your photos and videos are not inside the file: they stay in this browser.',
     'sec.videoLang': 'Video language', 'sec.media': 'Media', 'sec.slides': 'Slides', 'sec.stickers': 'Stickers',
     'sec.storyUi': 'Story interface', 'sec.topBar': 'Top bar', 'sec.author': 'Author', 'sec.caption': 'Caption and track',
     'sec.stats': 'Stats', 'sec.bottom': 'Bottom bar', 'sec.avatars': 'Avatars', 'sec.look': 'Appearance', 'sec.export': 'Export',
@@ -126,7 +132,7 @@ export const UI_STRINGS = {
     'tabs.aria': 'Конструктор', 'ui.langGroup': 'Мова налаштувань',
     'btn.export': 'Експорт', 'btn.close': 'Закрити', 'btn.cancel': 'Скасувати',
     'tabs.fb': 'Facebook', 'sec.fbFeed': 'Стрічка Facebook', 'fb.theme': 'Тема', 'fb.light': 'Світла', 'fb.dark': 'Темна',
-    'fb.hint': 'Гортайте стрічку колесом миші, тачпадом або перетягуванням. Натисніть «comments» під постом або Reel у рядку Reels, щоб відкрити їх. Усі імена, фото й коментарі вигадані.',
+    'fb.hint': 'Гортайте стрічку колесом миші, тачпадом або перетягуванням. Усі імена, фото й коментарі вигадані.',
     'fb.add': 'Додати пост із ваших фото чи відео…', 'fb.dropHint': 'Файли можна й перетягнути на сторінку: вони стануть одним новим постом угорі.',
     'fb.reset': 'Повернути демо-стрічку', 'fb.clear': 'Видалити мої фото й відео',
     'fb.noMedia': 'Оберіть фото або відео', 'fb.added': 'Новий пост із файлами ({n}) додано вгору стрічки',
@@ -134,6 +140,12 @@ export const UI_STRINGS = {
     'fb.resetConfirm': 'Замінити всю стрічку демо-стрічкою? Ваші пости буде видалено.', 'fb.resetDone': 'Демо-стрічку повернуто',
     'fb.clearConfirm': 'Видалити всі ваші фото й відео з браузера? Пости залишаться, з демо-картинками замість файлів.', 'fb.cleared': 'Ваші фото й відео видалено',
     'fb.phoneAria': 'Прев\'ю стрічки Facebook',
+    'sec.fbItems': 'Елементи стрічки', 'sec.fbEditor': 'Вибраний елемент', 'sec.fbGlobal': 'Ваш профіль і лічильники',
+    'fb.mode': 'Режим телефона', 'fb.modeEdit': '✏️ Редагування', 'fb.modeView': '▶️ Перегляд',
+    'fb.modeHint': 'Редагування: клікніть будь-що в телефоні, і в панелі налаштувань відкриється це поле. Перегляд: телефон працює як застосунок (для запису).',
+    'fb.saveJson': 'Зберегти стрічку (JSON)', 'fb.loadJson': 'Відкрити стрічку (JSON)', 'fb.jsonLoaded': 'Стрічку завантажено',
+    'fb.jsonBad': 'Файл пошкоджений або це не збережена стрічка Facebook',
+    'fb.jsonNote': 'Ваші фото й відео не потрапляють у файл: вони лишаються в цьому браузері.',
     'sec.videoLang': 'Мова у відео', 'sec.media': 'Медіа', 'sec.slides': 'Слайди', 'sec.stickers': 'Стікери',
     'sec.storyUi': 'Інтерфейс Stories', 'sec.topBar': 'Верхня панель', 'sec.author': 'Автор', 'sec.caption': 'Підпис і трек',
     'sec.stats': 'Статистика', 'sec.bottom': 'Нижня панель', 'sec.avatars': 'Аватарки', 'sec.look': 'Вигляд', 'sec.export': 'Експорт',
@@ -246,7 +258,9 @@ export const UI_STRINGS = {
 
 export const UI_LANG_KEY = 'reels-overlay-studio:uiLang';
 export let uiLang = 'en';
-export function setUiLangValue(lang) { uiLang = lang; }
+const langListeners = new Set();
+export function onUiLangChange(fn) { langListeners.add(fn); }
+export function setUiLangValue(lang) { uiLang = lang; for (const fn of langListeners) fn(lang); }
 try { const v = localStorage.getItem(UI_LANG_KEY); if (v === 'en' || v === 'uk') uiLang = v; } catch (_) {}
 
 export function t(key, vars) {

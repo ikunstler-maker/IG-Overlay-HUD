@@ -2,7 +2,7 @@
 // The full item editor with click-to-edit arrives in FB-4.
 import { $, $$, toast } from './utils.js';
 import { t } from './ui-lang.js';
-import { DEFAULT_FB, fbState, newPost, onFbChange, replaceFbState, updateFb, usedMediaIds } from './fb-state.js';
+import { DEFAULT_FB, fbState, newPost, normalizeFb, onFbChange, replaceFbState, updateFb, usedMediaIds } from './fb-state.js';
 import { clearAllMedia, gcMedia, putMedia } from './fb-store.js';
 import { randSeed } from './fb-fake.js';
 import { setFbFileDrop } from './app-view.js';
@@ -40,6 +40,35 @@ export function initFbPanel() {
   $('#fbAddFiles').addEventListener('click', () => input.click());
   input.addEventListener('change', async () => { await addPostFromFiles(input.files); input.value = ''; });
   setFbFileDrop(addPostFromFiles);
+  // JSON: structure only; your photos/videos stay in IndexedDB of this browser
+  $('#fbSaveJson').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(fbState, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'facebook-feed.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(t('fb.jsonNote'), '');
+  });
+  const jsonIn = $('#fbJsonFile');
+  $('#fbLoadJson').addEventListener('click', () => jsonIn.click());
+  jsonIn.addEventListener('change', async () => {
+    const f = jsonIn.files?.[0];
+    jsonIn.value = '';
+    if (!f) return;
+    const prev = fbState;
+    let next = null;
+    try { next = normalizeFb(JSON.parse(await f.text())); } catch (_) {}
+    if (!next) { toast(t('fb.jsonBad'), 'err'); return; }
+    try {
+      replaceFbState(next);
+      toast(t('fb.jsonLoaded'), 'ok');
+    } catch (err) {
+      console.error(err);
+      replaceFbState(prev); // never keep a state the phone cannot show
+      toast(t('fb.jsonBad'), 'err');
+    }
+  });
   $('#fbReset').addEventListener('click', async () => {
     if (!confirm(t('fb.resetConfirm'))) return;
     replaceFbState(DEFAULT_FB());

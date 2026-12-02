@@ -6,6 +6,8 @@ import {
 } from './fb-feed.js';
 import { fbCount, onFbChange } from './fb-state.js';
 import { FBI, REACTION } from './fb-icons.js';
+import { onFbModeChange } from './fb-edit.js';
+import { renderFb } from './fb-feed.js';
 
 // ---------- small helpers ----------
 const ed = (path) => ` data-edit="${esc(path)}"`;
@@ -20,6 +22,8 @@ const CHECK = '<svg class="fbi" viewBox="0 0 24 24" aria-hidden="true"><circle c
 
 // ---------- interests question ----------
 const answered = new Set(); // item ids answered in this session (not persisted)
+// back in edit mode the options must be clickable again
+onFbModeChange((m) => { if (m === 'edit' && answered.size) { answered.clear(); renderFb(); } });
 
 const interestsThanks = () => `<div class="fbb-int-thanks">${CHECK}<span>Thanks for your feedback</span></div>`;
 
@@ -99,10 +103,10 @@ function viewerHtml(index, k) {
       <div class="fbb-rv-author">
         ${avatarHtml(r.author?.avatar, 36, { edit: `${p}.author.avatar` })}
         <div class="fbb-rv-who">
-          <div class="fbb-rv-name"><span${ed(`${p}.author.name`)}>${esc(r.author?.name)}</span>${r.author?.verified ? FBI.verified : ''}${FBI.globe}</div>
+          <div class="fbb-rv-name"><span${ed(`${p}.author.name`)}>${esc(r.author?.name)}</span>${r.author?.verified ? `<span${ed(`${p}.author.verified`)}>${FBI.verified}</span>` : ''}${FBI.globe}</div>
           ${music}
         </div>
-        ${r.author?.follow === false ? '' : '<button type="button" class="fbb-rv-follow">Follow</button>'}
+        ${r.author?.follow === false ? '' : `<button type="button" class="fbb-rv-follow"${ed(`${p}.author.follow`)}>Follow</button>`}
       </div>
     </div>
     <div class="fbb-rv-bottom">
@@ -114,7 +118,7 @@ function viewerHtml(index, k) {
 function openReel(index, k) {
   if (!reelOf(index, k)) return;
   wireOverlay();
-  ov = { kind: 'reel', index, reel: k, comments: false };
+  ov = { kind: 'reel', index, id: fbState.items[index]?.id, reel: k, comments: false };
   openOverlay(viewerHtml(index, k), 'viewer');
 }
 registerAction('open-reel', (el) => {
@@ -214,7 +218,7 @@ registerAction('open-comments', (el) => {
     slideIn(wrap);
     return;
   }
-  ov = { kind: 'comments', index: it.index, reel: k, comments: true };
+  ov = { kind: 'comments', index: it.index, id: it.item?.id, reel: k, comments: true };
   openOverlay(sheetHtml(it.index, k, false), 'sheet');
   slideIn(overlayRoot().querySelector('.fbb-cwrap'));
 });
@@ -233,6 +237,10 @@ registerAction('fbb-close-sheet', (el) => {
 // ---------- keep an open overlay in sync with edits ----------
 onFbChange(() => {
   if (!ov || !overlayOpen() || !ovRoot()) { ov = null; return; }
+  // the item may have moved in the list: follow it by id, close when it is gone
+  const at = fbState.items.findIndex((x) => x.id === ov.id);
+  if (at < 0) { closeOverlay(); ov = null; return; }
+  ov.index = at;
   const root = overlayRoot();
   const list = root.querySelector('.fbb-sh-list');
   const top = list ? list.scrollTop : 0;
