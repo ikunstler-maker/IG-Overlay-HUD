@@ -4,7 +4,7 @@ Plan: `docs/plans/2026-12-02-1534-fb-1-facebook-feed.md`. FB-1…FB-3 (waves 1�
 ## Next by plan
 - FB-4 · 4/6 — done (edit/view mode, items list, item editor, click-to-field, JSON).
 - FB-5 · 5/6 — done (phone-only screen recording, MP4 H.264 or WebM, tap circles).
-- FB-6 · 6/6 — smoke frames for the Facebook tab, README/SPEC/GLOSSARY. Facebook labels stay English-only (owner, 2026-12-02).
+- FB-6 · 6/6 — done (9 Facebook frames + EN/UK panel text in smoke; docs). Facebook labels stay English-only.
 
 ## Known gaps / follow-ups
 - Phone status bar (time, battery) — not in the references (not a stage).

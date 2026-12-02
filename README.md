@@ -47,7 +47,7 @@ python3 -m http.server 8000
 | `js/fb-edit.js`, `js/fb-list.js`, `js/fb-editor.js`, `js/fb-record.js` | Facebook: режими й вибір поля; список елементів; редактор; запис екрана |
 | `js/fb-posts.js`, `js/fb-blocks.js` | Facebook: пости; Stories, Reels, картка інтересів, перегляд Reel, коментарі |
 | `fb.css`, `fb-posts.css`, `fb-blocks.css`, `fb-list.css`, `fb-editor.css` | оформлення вкладки Facebook |
-| `scripts/smoke.mjs` | автоматична перевірка: еталонні кадри, тексти інтерфейсу, консоль, пробний експорт |
+| `scripts/smoke.mjs` | автоматична перевірка: еталонні кадри Reels/Stories і знімки телефона Facebook, тексти інтерфейсу, консоль, пробний експорт |
 
 ## Спільне для обох конструкторів
 

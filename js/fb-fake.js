@@ -79,7 +79,12 @@ export function avatarSvg(seed) {
 }
 
 /** Landscape-like demo picture. `animated` adds slow motion (used as a stand-in for a video). */
+// The smoke test freezes the demo "videos" so its screenshots are repeatable.
+let staticScenes = false;
+export function setStaticScenes(v) { staticScenes = !!v; }
+
 export function sceneSvg(seed, w = 1080, h = 1350, animated = false) {
+  animated = animated && !staticScenes;
   const key = `s${seed}:${w}x${h}:${animated ? 1 : 0}`;
   if (cache.has(key)) return cache.get(key);
   const r = rng(seed);
