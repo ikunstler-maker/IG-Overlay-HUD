@@ -42,6 +42,7 @@ python3 -m http.server 8000
 | `js/media-input.js`, `js/clips-ui.js`, `js/stickers-ui.js`, `js/settings-ui.js` | панелі: додавання медіа, кліпи/слайди, стікери, налаштування |
 | `js/export.js` | експорт відео |
 | `js/app-view.js` | яка вкладка відкрита: Reels/Stories чи Facebook |
+| `js/presets.js`, `js/presets-store.js` | «Мої пресети»: збереження налаштувань разом із відео, фото й музикою в браузері; файл `.ospreset` |
 | `js/fb-state.js`, `js/fb-store.js`, `js/fb-fake.js` | Facebook: модель стрічки й збереження; фото й відео в IndexedDB; вигадані імена, тексти, аватарки й демо-картинки |
 | `js/fb-feed.js`, `js/fb-icons.js`, `js/fb-panel.js` | Facebook: телефон, прокрутка, вікна поверх стрічки; значки; ліва панель |
 | `js/fb-edit.js`, `js/fb-list.js`, `js/fb-editor.js`, `js/fb-record.js` | Facebook: режими й вибір поля; список елементів; редактор; запис екрана |

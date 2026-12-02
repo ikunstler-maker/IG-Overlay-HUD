@@ -187,6 +187,14 @@ export function removeClip(id) {
   releaseClip(c);
   player.prune();
 }
+/** Removes every clip of one tab (opening a saved preset). */
+export function clearClips(mode) {
+  const list = lists[mode];
+  const gone = list.splice(0, list.length);
+  for (const c of gone) releaseClip(c);
+  player.prune();
+  invalidateTimeline();
+}
 export function copyClipTo(c, mode) {
   const copy = { ...c, id: uid(), _open: false };
   delete copy.story;

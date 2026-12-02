@@ -13,6 +13,7 @@ import { addFiles } from './media-input.js';
 import { renderClipList, setupClipDnD, setupFileDrop } from './clips-ui.js';
 import { addSticker, buildStickerUI, setupStickerUI } from './stickers-ui.js';
 import { afterFrameChange, applyReferencePreset, applyUi, bindControls, onStateChange, randomizeStats, refreshAvatarPreviews, setMode, setUiLang } from './settings-ui.js';
+import { initPresets, presetsApi } from './presets.js';
 import { initFb, renderFb } from './fb-feed.js';
 import { initFbPanel, addPostFromFiles } from './fb-panel.js';
 import { initFbList } from './fb-list.js';
@@ -46,6 +47,7 @@ async function init() {
   for (const fn of [initFbPanel, initFbList, initFbEditor, initFb, initFbRecord]) {
     try { fn(); } catch (err) { console.error('Facebook tab:', err); }
   }
+  try { initPresets(); } catch (err) { console.error('Presets:', err); }
   applyUi();
   layoutPreview();
   new ResizeObserver(layoutPreview).observe($('#stageInner'));
@@ -62,6 +64,7 @@ async function init() {
 
 // Невеликий API для автоматичних перевірок у консолі/тестах
 window.OverlayFb = { get state() { return fbState; }, replaceFbState, updateFb, DEFAULT_FB, renderFb, addPostFromFiles, setAppView, selectPath, setFbMode, isRecording, setStaticScenes, get lastRecording() { return lastRecording; } };
+window.OverlayPresets = presetsApi;
 window.ReelsStudio = {
   get state() { return state; },
   renderFrame, formatCount, formatAgo, randomizeStats, nickError, Nick, applyReferencePreset, addFiles, getTimeline,

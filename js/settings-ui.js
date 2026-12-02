@@ -400,23 +400,29 @@ function savePresetFile() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+/** Applies saved settings (JSON preset or a saved preset). Opens `mode` (default: the tab that is open now). */
+export async function applySettingsObject(obj, mode = state.mode) {
+  pause();
+  const modeChanged = mode !== state.mode;
+  replaceState(sanitizeState(deepMerge(DEFAULT_STATE, obj)));
+  state.mode = mode;
+  edit.slideId = modeChanged ? null : edit.slideId;
+  if (modeChanged) pv.t = 0;
+  edit.selected = null;
+  invalidateTimeline();
+  await loadAllAvatars();
+  buildAvatarUI();
+  await ensureFonts();
+  afterFrameChange();
+  renderClipList();
+  buildStickerUI();
+  onStateChange();
+  updateTransport(true);
+}
 async function loadPresetFile(file) {
   try {
-    const obj = JSON.parse(await file.text());
-    pause();
     // Пресет — це вигляд інтерфейсу; відкрита вкладка (Reels / Stories) лишається, як і після «Скинути все»
-    const mode = state.mode;
-    replaceState(sanitizeState(deepMerge(DEFAULT_STATE, obj)));
-    state.mode = mode;
-    edit.selected = null;
-    invalidateTimeline();
-    await loadAllAvatars();
-    buildAvatarUI();
-    await ensureFonts();
-    afterFrameChange();
-    renderClipList();
-    buildStickerUI();
-    onStateChange();
+    await applySettingsObject(JSON.parse(await file.text()));
     toast(t('preset.loaded'), 'ok');
   } catch (e) {
     toast(t('preset.bad'), 'err');

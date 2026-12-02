@@ -9,3 +9,4 @@
 | CI | Process, docs, tooling, GitHub Pages |
 | ARCH | File structure, modules, smoke test |
 | FB | Facebook feed preview: feed, post types, editing, screen recording |
+| PRESET | Saved presets: settings + files in the browser, .ospreset files |
