@@ -2,7 +2,7 @@
 title: Overlay Studio ARCH - поділ index.html на кілька файлів
 code: ARCH-1
 when: 2026.12.02-1500
-status: proposed
+status: approved
 ---
 
 ## 🧭 Суть
