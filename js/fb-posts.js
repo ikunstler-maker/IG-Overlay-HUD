@@ -48,14 +48,17 @@ function headerHtml(item, path) {
   const own = a.self && fbState.profile; // a post of the profile page: name and picture come from the profile
   if (own) a = { name: fbState.profile.name, avatar: fbState.profile.avatar, verified: fbState.profile.verified, follow: false };
   const ap = own ? 'profile' : `${path}.author`;
+  // a feed post of the profile: in View mode (and while recording) the name and picture open the profile page (FB-15)
+  const link = own && !path.startsWith('profile.') ? ' data-act="open-profile"' : '';
+  const av = avatarHtml(a.avatar, 40, { edit: `${ap}.avatar` });
   const music = item.music?.show && (item.music.artist || item.music.title)
     ? `<span class="fbp-dot">·</span><span class="fbp-music" data-edit="${path}.music">${FBI.music}<span class="fbp-music-t">${esc([item.music.artist, item.music.title].filter(Boolean).join(' • '))}</span></span>`
     : '';
   const privacy = item.privacy === 'friends' ? FBI.friendsSmall : FBI.globe;
   return `<header class="fbp-head">
-    ${avatarHtml(a.avatar, 40, { edit: `${ap}.avatar` })}
+    ${link ? `<span class="fbp-plink"${link}>${av}</span>` : av}
     <div class="fbp-who">
-      <div class="fbp-line1"><span class="fb-name fbp-name" data-edit="${own ? 'profile.name' : `${path}.author.name`}">${esc(a.name || '')}</span>${a.verified ? `<span class="fbp-verified">${FBI.verified}</span>` : ''}${a.follow ? `<span class="fbp-follow" data-edit="${path}.author.follow"><span class="fbp-dot">·</span><span class="fb-link">Follow</span></span>` : ''}</div>
+      <div class="fbp-line1"><span class="fb-name fbp-name"${link} data-edit="${own ? 'profile.name' : `${path}.author.name`}">${esc(a.name || '')}</span>${a.verified ? `<span class="fbp-verified">${FBI.verified}</span>` : ''}${a.follow ? `<span class="fbp-follow" data-edit="${path}.author.follow"><span class="fbp-dot">·</span><span class="fb-link">Follow</span></span>` : ''}</div>
       <div class="fbp-line2 fb-sub"><span data-edit="${path}.time">${esc(item.time || '')}</span>${music}<span class="fbp-dot">·</span><span class="fbp-priv" data-edit="${path}.privacy">${privacy}</span></div>
     </div>
     <span class="fbp-head-r"><button type="button" aria-label="More">${FBI.dots}</button><button type="button" aria-label="Hide">${FBI.close}</button></span>

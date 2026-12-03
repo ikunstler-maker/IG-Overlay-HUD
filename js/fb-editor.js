@@ -49,6 +49,7 @@ Object.assign(UI_STRINGS.en, {
   'fbe.ic.star': 'Star', 'fbe.ic.messenger': 'Messenger', 'fbe.ic.info': 'Info', 'fbe.ic.work': 'Work', 'fbe.ic.home': 'Home', 'fbe.ic.link': 'Link',
   'fbe.ic.phone': 'Phone', 'fbe.ic.mail': 'Email', 'fbe.ic.clock': 'Hours', 'fbe.ic.pin': 'Place',
   'fbe.selfAuthor': 'Posted by this page (name and picture come from the profile)', 'fbe.selfNote': 'Turn it off for a post by someone else: it appears in «Mentions».',
+  'fbe.selfFeed': 'Author is the profile page (name and picture come from the profile)', 'fbe.selfFeedNote': 'In View mode and while recording, a tap on the name or picture opens the profile page; ‹ brings you back here.',
   'fbe.status': 'Phone status bar', 'fbe.statusShow': 'Show time and battery above the app', 'fbe.statusTime': 'Time', 'fbe.statusBattery': 'Battery, %',
   'fbe.uploadFail': 'Could not save the file: {err}', 'fbe.notImage': 'Choose a picture file.',
 });
@@ -87,6 +88,7 @@ Object.assign(UI_STRINGS.uk, {
   'fbe.ic.star': 'Зірка', 'fbe.ic.messenger': 'Messenger', 'fbe.ic.info': 'Інформація', 'fbe.ic.work': 'Робота', 'fbe.ic.home': 'Дім', 'fbe.ic.link': 'Посилання',
   'fbe.ic.phone': 'Телефон', 'fbe.ic.mail': 'Пошта', 'fbe.ic.clock': 'Години роботи', 'fbe.ic.pin': 'Місце',
   'fbe.selfAuthor': 'Допис цієї сторінки (ім\'я та фото — з профілю)', 'fbe.selfNote': 'Вимкніть для допису іншої людини: він з\'явиться у «Mentions».',
+  'fbe.selfFeed': 'Автор — сторінка профілю (ім\'я та фото — з профілю)', 'fbe.selfFeedNote': 'У «Перегляді» й під час запису натискання на ім\'я чи фото відкриває сторінку профілю; «‹» повертає сюди.',
   'fbe.status': 'Рядок стану телефона', 'fbe.statusShow': 'Показувати час і батарею над застосунком', 'fbe.statusTime': 'Час', 'fbe.statusBattery': 'Батарея, %',
   'fbe.uploadFail': 'Не вдалося зберегти файл: {err}', 'fbe.notImage': 'Виберіть файл із картинкою.',
 });
@@ -232,7 +234,8 @@ function postForm(it, b) {
     + iconBtn('✕', 'del', `${b}.media`, t('fbe.remove'), k) + `</div>`
     + (m.kind === 'gen' ? checkField(t('fbe.asVideo'), `${b}.media.${k}.video`) : (m.video ? `<span class="hint">${E(t('fbe.isVideo'))}</span>` : ''))
     + `</div>`).join('');
-  const own = b.startsWith('profile.') ? checkField(t('fbe.selfAuthor'), `${b}.author.self`) + `<p class="hint">${E(t('fbe.selfNote'))}</p>` : '';
+  const onPr = b.startsWith('profile.');
+  const own = checkField(t(onPr ? 'fbe.selfAuthor' : 'fbe.selfFeed'), `${b}.author.self`) + `<p class="hint">${E(t(onPr ? 'fbe.selfNote' : 'fbe.selfFeedNote'))}</p>`;
   return sub(`au|${it.id}`, `${b}.author`, E(t('fbe.author')), own + (it.author?.self ? '' : authorBlock(`${b}.author`)))
     + sub(`tx|${it.id}`, '', E(t('fbe.post')),
       textField(t('fbe.time'), `${b}.time`, { ph: t('fbe.timePh') })

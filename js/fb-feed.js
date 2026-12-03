@@ -12,7 +12,7 @@ import { $, $$, escapeHtml } from './utils.js';
 import { curItems, fbState, fbView, onFbChange, setFbView, updateFb } from './fb-state.js';
 import { t } from './ui-lang.js';
 import { getMediaUrl, cachedMediaUrl } from './fb-store.js';
-import { avatarSvg, sceneSvg } from './fb-fake.js';
+import { avatarSvg, isStaticScenes, sceneSvg } from './fb-fake.js';
 import { FBI } from './fb-icons.js';
 import { appView, onAppViewChange, setAppView } from './app-view.js';
 import { NAV_ACTS, fbMode, itemIndexOf, onFbModeChange, onSelect, selectPath, selectedPath, setFbMode } from './fb-edit.js';
@@ -126,8 +126,9 @@ export function renderFb() {
   const view = fbView();
   const scr = view === 'profile' ? screens.get('profile') : null;
   // each screen keeps its own scroll position
-  if (shownView && shownView !== view) { scrollMemo[shownView] = screen.scrollTop; }
-  const top = shownView && shownView !== view ? (scrollMemo[view] || 0) : screen.scrollTop;
+  const switched = !!shownView && shownView !== view;
+  if (switched) { scrollMemo[shownView] = screen.scrollTop; }
+  const top = switched ? (scrollMemo[view] || 0) : screen.scrollTop;
   shownView = view;
   phoneEl.classList.toggle('fb-on-profile', !!scr);
   syncViewUi(view);
@@ -152,6 +153,19 @@ export function renderFb() {
   hydrateMedia(phoneEl);
   applyFitAll(phoneEl);
   syncVideos();
+  if (switched) slideIn(view === 'profile');
+}
+
+// screen change as in the app: the profile slides in from the right, the feed comes back from the left (FB-15).
+// The status bar stays; tests (static scenes) and «reduce motion» get no animation.
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+function slideIn(forward) {
+  if (isStaticScenes() || reduceMotion.matches) return;
+  const els = [...$$('#fbTopSlot > :not(.fb-status)'), screen, $('#fbNavSlot')].filter(Boolean);
+  const frames = forward
+    ? [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }]
+    : [{ transform: 'translateX(-30%)', opacity: 0.6 }, { transform: 'translateX(0)', opacity: 1 }];
+  for (const el of els) el.animate(frames, { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
 // ---------- overlays ----------
