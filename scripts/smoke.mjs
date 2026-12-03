@@ -169,6 +169,16 @@ const frames = await page.evaluate(async () => {
     F.selectPath(null, 'panel');
   });
   await shot('fb-framing');
+  // profile page (FB-11): top, compact bar after scrolling, Photos tab, dark theme
+  await page.evaluate(() => { const F = window.OverlayFb; F.replaceFbState(F.DEFAULT_FB()); F.updateFb((s) => { s.view = 'profile'; }); });
+  await page.evaluate(() => { document.querySelector('#fbScreen').scrollTop = 0; });
+  await shot('fb-profile-top');
+  await page.evaluate(() => { document.querySelector('#fbScreen').scrollTop = 700; });
+  await shot('fb-profile-scrolled');
+  await page.evaluate(() => { window.OverlayFb.updateFb((s) => { s.profile.tab = 'photos'; }); document.querySelector('#fbScreen').scrollTop = 0; });
+  await shot('fb-profile-photos');
+  await page.evaluate(() => { window.OverlayFb.updateFb((s) => { s.profile.tab = 'all'; s.theme = 'dark'; }); document.querySelector('#fbScreen').scrollTop = 0; });
+  await shot('fb-profile-dark');
   await page.evaluate(() => { const F = window.OverlayFb; F.replaceFbState(F.DEFAULT_FB()); document.querySelector('#fbScreen').scrollTop = 0; F.selectPath('items.0.stats.reactions', 'phone'); });
   const fbFp = await page.evaluate(async () => {
     const out = {};

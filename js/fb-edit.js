@@ -5,7 +5,9 @@
 //   selectPath(path, source)   path inside fbState, e.g. 'items.3.author.name', 'items.4.items.1.stats.likes', 'me.avatar';
 //                     source: 'phone' | 'panel' | 'list'. Listeners decide what to show / scroll / focus.
 //   onSelect(fn)      fn(path, source)
-//   itemIndexOf(path) → N for 'items.N…', else null.
+//   itemIndexOf(path) → N for 'items.N…' (or 'profile.items.N…' while the profile is open), else null.
+import { itemsPath } from './fb-state.js';
+
 const KEY = 'overlay-studio:fbMode';
 export let fbMode = 'edit';
 try { if (localStorage.getItem(KEY) === 'view') fbMode = 'view'; } catch (_) {}
@@ -20,7 +22,7 @@ export function setFbMode(m) {
 }
 
 /** Actions that still run in edit mode (navigation); everything else is suppressed there. */
-export const NAV_ACTS = new Set(['open-comments', 'open-reel', 'close-overlay', 'fbb-close-sheet']);
+export const NAV_ACTS = new Set(['open-comments', 'open-reel', 'close-overlay', 'fbb-close-sheet', 'fbpr-back', 'fbpr-tab']);
 
 let selected = null;
 const selListeners = new Set();
@@ -32,6 +34,9 @@ export function selectPath(path, source = 'panel') {
 }
 
 export function itemIndexOf(path) {
-  const m = /^items\.(\d+)(?:\.|$)/.exec(path || '');
+  const base = itemsPath(); // 'items' (feed) or 'profile.items' (profile page)
+  const p = path || '';
+  if (!p.startsWith(base + '.')) return null;
+  const m = /^(\d+)(?:\.|$)/.exec(p.slice(base.length + 1));
   return m ? +m[1] : null;
 }

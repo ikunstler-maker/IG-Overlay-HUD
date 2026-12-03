@@ -2,7 +2,7 @@
 // The full item editor with click-to-edit arrives in FB-4.
 import { $, $$, toast } from './utils.js';
 import { t } from './ui-lang.js';
-import { DEFAULT_FB, fbState, newPost, normalizeFb, onFbChange, replaceFbState, updateFb, usedMediaIds } from './fb-state.js';
+import { DEFAULT_FB, curItems, fbView, selfAuthor, fbState, newPost, normalizeFb, onFbChange, replaceFbState, updateFb, usedMediaIds } from './fb-state.js';
 import { clearAllMedia, gcMedia, putMedia } from './fb-store.js';
 import { randSeed } from './fb-fake.js';
 import { setFbFileDrop } from './app-view.js';
@@ -18,9 +18,10 @@ export async function addPostFromFiles(fileList) {
     for (const f of files) media.push(await putMedia(f));
     const video = media.length === 1 && media[0].video;
     updateFb((s) => {
-      s.items.unshift(newPost(randSeed(), {
+      curItems(s).unshift(newPost(randSeed(), {
         time: 'Just now', media,
         stats: { reactions: 486, reactionKinds: ['like', 'love'], comments: 7, shares: 2, views: video ? 12400 : 0 },
+        ...(fbView() === 'profile' ? { author: selfAuthor() } : {}),
       }));
     });
     const scr = $('#fbScreen'); if (scr) scr.scrollTop = 0;

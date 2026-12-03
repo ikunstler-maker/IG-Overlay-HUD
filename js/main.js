@@ -26,6 +26,7 @@ import { fbState, replaceFbState, updateFb, DEFAULT_FB } from './fb-state.js';
 import { setAppView } from './app-view.js';
 import './fb-posts.js';
 import './fb-blocks.js';
+import './fb-profile.js';
 import { exportJob, hasWebCodecs, lastExport, loadMediabunny, runExport, setupExportDialog } from './export.js';
 
 /* =====================================================================

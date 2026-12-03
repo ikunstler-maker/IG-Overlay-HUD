@@ -1,7 +1,7 @@
 // Facebook tab: posts (FB-2). Registers the "post" renderer and its local-only actions
 // (See more, Like, video sound). Comments are opened by 'open-comments' (fb-blocks.js).
 import { registerRenderer, registerAction, esc, mediaHtml, avatarHtml, itemOf } from './fb-feed.js';
-import { fbCount } from './fb-state.js';
+import { fbCount, fbState, itemsPath } from './fb-state.js';
 import { FBI, REACTION } from './fb-icons.js';
 
 // Local visual state (not persisted): item ids.
@@ -44,15 +44,18 @@ function captionHtml(item, path) {
 
 // ---------- header ----------
 function headerHtml(item, path) {
-  const a = item.author || {};
+  let a = item.author || {};
+  const own = a.self && fbState.profile; // a post of the profile page: name and picture come from the profile
+  if (own) a = { name: fbState.profile.name, avatar: fbState.profile.avatar, verified: fbState.profile.verified, follow: false };
+  const ap = own ? 'profile' : `${path}.author`;
   const music = item.music?.show && (item.music.artist || item.music.title)
     ? `<span class="fbp-dot">·</span><span class="fbp-music" data-edit="${path}.music">${FBI.music}<span class="fbp-music-t">${esc([item.music.artist, item.music.title].filter(Boolean).join(' • '))}</span></span>`
     : '';
   const privacy = item.privacy === 'friends' ? FBI.friendsSmall : FBI.globe;
   return `<header class="fbp-head">
-    ${avatarHtml(a.avatar, 40, { edit: `${path}.author.avatar` })}
+    ${avatarHtml(a.avatar, 40, { edit: `${ap}.avatar` })}
     <div class="fbp-who">
-      <div class="fbp-line1"><span class="fb-name fbp-name" data-edit="${path}.author.name">${esc(a.name || '')}</span>${a.verified ? `<span class="fbp-verified">${FBI.verified}</span>` : ''}${a.follow ? `<span class="fbp-follow" data-edit="${path}.author.follow"><span class="fbp-dot">·</span><span class="fb-link">Follow</span></span>` : ''}</div>
+      <div class="fbp-line1"><span class="fb-name fbp-name" data-edit="${own ? 'profile.name' : `${path}.author.name`}">${esc(a.name || '')}</span>${a.verified ? `<span class="fbp-verified">${FBI.verified}</span>` : ''}${a.follow ? `<span class="fbp-follow" data-edit="${path}.author.follow"><span class="fbp-dot">·</span><span class="fb-link">Follow</span></span>` : ''}</div>
       <div class="fbp-line2 fb-sub"><span data-edit="${path}.time">${esc(item.time || '')}</span>${music}<span class="fbp-dot">·</span><span class="fbp-priv" data-edit="${path}.privacy">${privacy}</span></div>
     </div>
     <span class="fbp-head-r"><button type="button" aria-label="More">${FBI.dots}</button><button type="button" aria-label="Hide">${FBI.close}</button></span>
@@ -144,7 +147,7 @@ registerAction('fb-post-more', (el) => {
   if (!hit) return;
   expanded.add(hit.item.id);
   const cap = el.closest('.fbp-text');
-  if (cap) swap(cap, captionHtml(hit.item, `items.${hit.index}`));
+  if (cap) swap(cap, captionHtml(hit.item, `${itemsPath()}.${hit.index}`));
 });
 
 registerAction('fb-post-like', (el) => {
@@ -154,7 +157,7 @@ registerAction('fb-post-like', (el) => {
   if (liked.has(id)) liked.delete(id); else liked.add(id);
   const post = el.closest('.fbp');
   const stats = post?.querySelector('.fbp-stats');
-  if (stats) swap(stats, statsHtml(hit.item, `items.${hit.index}`));
+  if (stats) swap(stats, statsHtml(hit.item, `${itemsPath()}.${hit.index}`));
   swap(el, actionsHtml(hit.item).match(/<button[^>]*data-act="fb-post-like"[\s\S]*?<\/button>/)[0]);
 });
 
