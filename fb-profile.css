@@ -1,0 +1,59 @@
+/* =====================================================================
+   Facebook tab — profile page screen (FB-11 … FB-13)
+   ===================================================================== */
+
+/* the top bar floats over the cover; it gets a background and the name once the big name scrolled away */
+.fb-on-profile #fbTopSlot { position: absolute; left: 0; right: 0; top: 0; z-index: 5; }
+.fb-on-profile .fb-status { background: transparent; }
+.fb-on-profile.fbpr-scrolled #fbTopSlot { background: var(--fb-bg); box-shadow: 0 1px 0 var(--fb-line); }
+.fbpr-top { height: 52px; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 4px; color: var(--fb-text); }
+.fbpr-top .fbi { width: 26px; height: 26px; }
+.fbpr-top-name { flex: 1; min-width: 0; font-weight: 600; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
+.fbpr-scrolled .fbpr-top-name { opacity: 1; }
+.fb-on-profile:not(.fbpr-scrolled) .fbpr-top .fb-ic { color: #050505; filter: drop-shadow(0 0 2px rgba(255, 255, 255, .9)) drop-shadow(0 0 1px rgba(255, 255, 255, .9)); }
+.fb-on-profile .fb-screen { background: var(--fb-bg); }
+
+.fbpr { position: relative; background: var(--fb-bg); }
+.fbpr-cover { height: 240px; overflow: hidden; background: var(--fb-btn); }
+.fbpr-cover-m { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fbpr-card { position: relative; margin-top: -28px; padding-top: 1px; border-radius: 26px 26px 0 0; background: var(--fb-bg); }
+.fbpr-av { display: flex; justify-content: center; margin-top: -112px; }
+.fbpr-av .fb-av { box-shadow: 0 0 0 4px var(--fb-bg); }
+.fbpr-av .fb-av-ring { box-shadow: 0 0 0 4px var(--fb-bg), 0 0 0 8px #1877f2, 0 0 0 9px var(--fb-bg); }
+.fbpr-name { margin: 14px 16px 0; display: flex; justify-content: center; align-items: center; gap: 6px; font: 700 24px/1.2 Roboto, "Helvetica Neue", Arial, sans-serif; text-align: center; overflow-wrap: anywhere; }
+.fbpr-verified .fbi { width: 20px; height: 20px; }
+.fbpr-stats { margin: 8px 12px 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 0 5px; font-size: 13.5px; }
+.fbpr-stats b { font-weight: 700; }
+.fbpr-dot { color: var(--fb-text2); }
+.fbpr-cat { margin: 16px auto 0; display: flex; justify-content: center; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; }
+.fbpr-cat .fbi { width: 16px; height: 16px; }
+.fbpr-btns { display: flex; gap: 8px; margin: 22px 12px 0; }
+.fbpr-btn { flex: 1; height: 37px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 8px; background: var(--fb-btn); color: var(--fb-btn-text); font-weight: 600; font-size: 15.5px; }
+.fbpr-btn.primary { background: #0866ff; color: #fff; }
+.fbpr-btn .fbi { width: 18px; height: 18px; }
+.fbpr-tabs { display: flex; gap: 4px; margin: 20px 12px 0; }
+.fb-phone .fbpr-tab { height: 36px; padding: 0 14px; border-radius: 18px; color: var(--fb-text2); font-weight: 500; font-size: 15px; }
+.fb-phone .fbpr-tab.on { background: #ebf5ff; color: #0866ff; }
+.fb-phone[data-theme="dark"] .fbpr-tab.on { background: #263951; color: #4599ff; }
+
+.fbpr-sec { padding: 6px 12px 0; }
+.fbpr-h { margin: 18px 12px 6px; font: 700 18px/1.2 Roboto, "Helvetica Neue", Arial, sans-serif; }
+.fbpr-sec .fbpr-h { margin: 12px 0 6px; }
+.fbpr-row { display: flex; align-items: center; gap: 22px; min-height: 44px; padding: 0 2px 0 8px; font-size: 15px; }
+.fbpr-row .fbi { width: 26px; height: 26px; }
+.fbpr-row span { min-width: 0; overflow-wrap: anywhere; }
+.fbpr-h-posts { margin-top: 20px; }
+.fbpr-posts { background: var(--fb-feed); }
+.fbpr-empty { margin: 24px 12px; text-align: center; color: var(--fb-text2); }
+
+.fbpr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 14px; }
+.fbpr-cell { position: relative; overflow: hidden; aspect-ratio: 1; background: var(--fb-btn); }
+.fbpr-grid-reels .fbpr-cell { aspect-ratio: 9 / 16; }
+.fbpr-cell-m { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.fbpr-cell-n { position: absolute; left: 6px; bottom: 6px; display: flex; align-items: center; gap: 3px; color: #fff; font-size: 12.5px; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.fbpr-cell-n .fbi { width: 14px; height: 14px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); }
+
+/* panel: Details / Contact info lines */
+.fbe-prrow { display: grid; grid-template-columns: minmax(100px, 34%) 1fr auto; gap: 6px; align-items: center; margin: 4px 0; }
+.fbe-prrow input, .fbe-prrow select { min-width: 0; width: 100%; }
+@media (max-width: 900px) { .fbe-prrow input, .fbe-prrow select { min-height: 44px; } }

@@ -4,7 +4,7 @@ import {
   registerRenderer, registerAction, esc, mediaHtml, avatarHtml, openOverlay, closeOverlay,
   overlayOpen, overlayRoot, itemOf, hydrateMedia, phoneScale, fbState, suppressNextClick,
 } from './fb-feed.js';
-import { fbCount, onFbChange } from './fb-state.js';
+import { curItems, fbCount, itemsPath, onFbChange } from './fb-state.js';
 import { FBI, REACTION } from './fb-icons.js';
 import { onFbModeChange } from './fb-edit.js';
 import { renderFb } from './fb-feed.js';
@@ -69,13 +69,13 @@ registerRenderer('reels', (item, index, ctx) => {
 // ov = { kind: 'reel' | 'comments', index, reel (number|null), comments: bool (sheet open over the reel) }
 let ov = null;
 const ovRoot = () => overlayRoot()?.querySelector('[data-fbb]');
-const reelOf = (index, k) => fbState.items[index]?.items?.[k];
+const reelOf = (index, k) => curItems()[index]?.items?.[k];
 
 // ---------- reel viewer ----------
 function viewerHtml(index, k) {
   const r = reelOf(index, k);
   if (!r) return '';
-  const p = `items.${index}.items.${k}`;
+  const p = `${itemsPath()}.${index}.items.${k}`;
   const st = r.stats || {};
   const rail = (icon, key, label, act = '') => `<button type="button" class="fbb-rv-act"${act} aria-label="${label}">${icon}<span${ed(`${p}.stats.${key}`)}>${esc(fbCount(st[key]))}</span></button>`;
   const music = r.music && (r.music.artist || r.music.title)
@@ -118,7 +118,7 @@ function viewerHtml(index, k) {
 function openReel(index, k) {
   if (!reelOf(index, k)) return;
   wireOverlay();
-  ov = { kind: 'reel', index, id: fbState.items[index]?.id, reel: k, comments: false };
+  ov = { kind: 'reel', index, id: curItems()[index]?.id, reel: k, comments: false };
   openOverlay(viewerHtml(index, k), 'viewer');
 }
 registerAction('open-reel', (el) => {
@@ -141,16 +141,16 @@ function stepReel(dir) {
 
 // ---------- comments sheet ----------
 function commentsData(index, k) {
-  const item = fbState.items[index];
+  const item = curItems()[index];
   if (!item) return null;
   if (k != null) {
     const r = item.items?.[k];
     if (!r) return null;
-    const p = `items.${index}.items.${k}`;
+    const p = `${itemsPath()}.${index}.items.${k}`;
     return { p, comments: r.comments || [], total: r.stats?.likes, totalPath: `${p}.stats.likes`, kinds: ['like'],
       shares: r.stats?.shares, sharesPath: `${p}.stats.shares` };
   }
-  const p = `items.${index}`;
+  const p = `${itemsPath()}.${index}`;
   const s = item.stats || {};
   return { p, comments: item.comments || [], total: s.reactions, totalPath: `${p}.stats.reactions`,
     kinds: s.reactionKinds?.length ? s.reactionKinds : ['like'], shares: s.shares, sharesPath: `${p}.stats.shares` };
@@ -238,7 +238,7 @@ registerAction('fbb-close-sheet', (el) => {
 onFbChange(() => {
   if (!ov || !overlayOpen() || !ovRoot()) { ov = null; return; }
   // the item may have moved in the list: follow it by id, close when it is gone
-  const at = fbState.items.findIndex((x) => x.id === ov.id);
+  const at = curItems().findIndex((x) => x.id === ov.id);
   if (at < 0) { closeOverlay(); ov = null; return; }
   ov.index = at;
   const root = overlayRoot();

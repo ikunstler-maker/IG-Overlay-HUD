@@ -6,7 +6,7 @@
 import { $, getPath, setPath, toast } from './utils.js';
 import { t, UI_STRINGS } from './ui-lang.js';
 import { appView, setFbFileDrop } from './app-view.js';
-import { fbState, newPost, onFbChange, updateFb, usedMediaIds } from './fb-state.js';
+import { curItems, fbState, fbView, itemsPath, newPost, onFbChange, selfAuthor, updateFb, usedMediaIds } from './fb-state.js';
 import { gcMedia, getMediaUrl, putMedia } from './fb-store.js';
 import { randSeed } from './fb-fake.js';
 import { fbMode, onSelect, selectedPath } from './fb-edit.js';
@@ -39,7 +39,7 @@ function slotOf(path) {
   if (!path) return null;
   const v = getPath(fbState, path);
   if (/\.avatar$/.test(path) || /\.sticker$/.test(path)) return { path, mode: 'replace', imagesOnly: true };
-  if (Array.isArray(v) && /^items\.\d+\.media$/.test(path)) return { path, mode: 'append' };
+  if (Array.isArray(v) && /^(profile\.)?items\.\d+\.media$/.test(path)) return { path, mode: 'append' };
   if (isRef(v)) return { path, mode: 'replace' };
   return null;
 }
@@ -67,7 +67,7 @@ function targetAt(x, y) {
     const slot = hit && slotOf(hit.path);
     if (slot) return { ...slot, mark: hit.el.closest('.fb-av') || hit.el.closest('[data-edit]') || hit.el.parentElement };
     const sec = el.closest('.fb-item-post[data-index]');
-    if (sec) { const s = slotOf(`items.${sec.dataset.index}.media`); if (s) return { ...s, mark: sec }; }
+    if (sec) { const s = slotOf(`${itemsPath()}.${sec.dataset.index}.media`); if (s) return { ...s, mark: sec }; }
     return null;
   }
   if (settingsEl.contains(el)) {
@@ -84,7 +84,7 @@ const gc = () => gcMedia(usedMediaIds()).catch(() => {});
 function newPostWith(media) {
   const video = media.length === 1 && media[0].video;
   updateFb((s) => {
-    s.items.unshift(newPost(randSeed(), { time: 'Just now', media, stats: { reactions: 486, reactionKinds: ['like', 'love'], comments: 7, shares: 2, views: video ? 12400 : 0 } }));
+    curItems(s).unshift(newPost(randSeed(), { time: 'Just now', media, stats: { reactions: 486, reactionKinds: ['like', 'love'], comments: 7, shares: 2, views: video ? 12400 : 0 }, ...(fbView() === 'profile' ? { author: selfAuthor() } : {}) }));
   });
   const scr = $('#fbScreen'); if (scr) scr.scrollTop = 0;
 }

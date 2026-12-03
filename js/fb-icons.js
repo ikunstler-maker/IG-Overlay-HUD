@@ -34,6 +34,23 @@ export const FBI = {
   at: st('<circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.5a2.5 2.5 0 0 0 5 0V12a8.6 8.6 0 1 0-3.4 6.9"/>'),
   smile: st('<circle cx="12" cy="12" r="8.6"/><path d="M8.4 14.2a4.4 4.4 0 0 0 7.2 0"/><circle cx="9.2" cy="10" r=".6" fill="currentColor"/><circle cx="14.8" cy="10" r=".6" fill="currentColor"/>'),
   gif: s('<rect x="2.8" y="5.2" width="18.4" height="13.6" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.9"/><text x="12" y="15.2" text-anchor="middle" font-size="7.4" font-weight="700" font-family="Arial, sans-serif" fill="currentColor">GIF</text>'),
+  // profile page (FB-11)
+  star: st('<path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8L12 3.2Z"/>'),
+  messengerOutline: st('<path d="M12 3c-5 0-8.8 3.6-8.8 8.4 0 2.5 1 4.6 2.7 6.2v3.1l2.8-1.5c1 .3 2.1.5 3.3.5 5 0 8.8-3.6 8.8-8.4S17 3 12 3Z"/><path d="m7.4 13.8 3.2-3.4 2.3 2.2 3.7-2.2-3.2 3.4-2.3-2.2-3.7 2.2Z" fill="currentColor"/>'),
+  info: st('<circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.4"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/>'),
+  work: st('<rect x="3.4" y="7.2" width="17.2" height="12.4" rx="2.6"/><path d="M8.8 7.2V5.6a1.8 1.8 0 0 1 1.8-1.8h2.8a1.8 1.8 0 0 1 1.8 1.8v1.6M3.6 12.4h16.8"/>'),
+  link: st('<path d="M10.3 13.7a3.6 3.6 0 0 0 5.1 0l3-3a3.6 3.6 0 0 0-5.1-5.1l-1.2 1.2M13.7 10.3a3.6 3.6 0 0 0-5.1 0l-3 3a3.6 3.6 0 0 0 5.1 5.1l1.2-1.2"/>'),
+  phone: st('<path d="M6.8 3.6h2.6l1.4 4-2 1.4a10.6 10.6 0 0 0 6.2 6.2l1.4-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.8 5.8a2 2 0 0 1 2-2.2Z"/>'),
+  mail: st('<rect x="3.2" y="5.4" width="17.6" height="13.2" rx="2.6"/><path d="m4 7 8 6 8-6"/>'),
+  clock: st('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.2 2"/>'),
+  pin: st('<path d="M12 21s-6.6-6-6.6-11.2a6.6 6.6 0 0 1 13.2 0C18.6 15 12 21 12 21Z"/><circle cx="12" cy="9.8" r="2.4"/>'),
+  clapper: s('<path fill="currentColor" d="M4.6 8.4h14.8a1 1 0 0 1 1 1v8.2a2.2 2.2 0 0 1-2.2 2.2H5.8a2.2 2.2 0 0 1-2.2-2.2V9.4a1 1 0 0 1 1-1Zm-.8-2.2 14-3.4a1 1 0 0 1 1.2.7l.4 1.7-15.4 3.7-.4-1.5a1 1 0 0 1 .2-1.2Z"/>'),
+  personPlus: s('<path fill="currentColor" d="M10 11.4a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 1.8c-4 0-7.2 2.2-7.2 5v1a1 1 0 0 0 1 1h12.4a1 1 0 0 0 1-1v-1c0-2.8-3.2-5-7.2-5Zm9-6.4a.9.9 0 0 0-.9.9V9h-1.3a.9.9 0 0 0 0 1.8h1.3v1.3a.9.9 0 0 0 1.8 0v-1.3h1.3a.9.9 0 0 0 0-1.8h-1.3V7.7a.9.9 0 0 0-.9-.9Z"/>'),
+  followPlus: s('<path fill="currentColor" d="M6 3.4h12a2.6 2.6 0 0 1 2.6 2.6v12a2.6 2.6 0 0 1-2.6 2.6H6A2.6 2.6 0 0 1 3.4 18V6A2.6 2.6 0 0 1 6 3.4Zm6 4.2a1 1 0 0 0-1 1V11H8.6a1 1 0 0 0 0 2H11v2.4a1 1 0 0 0 2 0V13h2.4a1 1 0 0 0 0-2H13V8.6a1 1 0 0 0-1-1Z"/>'),
+  pencil: s('<path fill="currentColor" d="m15.4 4.2 4.4 4.4-10.6 10.6-5.1 1.1a.6.6 0 0 1-.7-.7l1.1-5.1L15.4 4.2Zm1.5-1.5a2 2 0 0 1 2.8 0l1.6 1.6a2 2 0 0 1 0 2.8l-.6.6-4.4-4.4.6-.6Z"/>'),
+  plus: st('<path d="M12 5v14M5 12h14"/>'),
+  dotsCircle: st('<circle cx="12" cy="12" r="9"/><circle cx="8" cy="12" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><circle cx="16" cy="12" r=".9" fill="currentColor"/>'),
+  play: s('<path fill="currentColor" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2Z"/>'),
   heartOutline: st('<path d="M12 20s-7.8-4.6-7.8-10.4A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 7.8 2.6C19.8 15.4 12 20 12 20Z"/>'),
 };
 

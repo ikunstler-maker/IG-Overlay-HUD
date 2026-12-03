@@ -74,6 +74,32 @@ export function demoFeed() {
   return feed;
 }
 
+// ---------- profile page (FB-11) ----------
+export const PROFILE_ICONS = ['star', 'messenger', 'info', 'work', 'home', 'link', 'phone', 'mail', 'clock', 'pin'];
+export const PROFILE_BUTTONS = ['follow', 'friend', 'own'];
+export const PROFILE_TABS = ['all', 'photos', 'reels', 'mentions'];
+// own post of the profile page; the fake name and picture show up only when "posted by this page" is turned off
+export const selfAuthor = (seed = Math.floor(Math.random() * 1e6)) => ({ ...fakeAuthor(seed), verified: false, follow: false, self: true });
+export function demoProfile() {
+  const name = 'Mira Solberg';
+  const items = [
+    newPost(61, { author: selfAuthor(81), time: '13h', text: 'Golden hour never gets old ✨', media: [{ kind: 'gen', seed: 611 }],
+      stats: { reactions: 1840, reactionKinds: ['like', 'love'], comments: 96, shares: 12, views: 0 } }),
+    newPost(62, { author: selfAuthor(82), time: '2d', text: 'Watch me fix a rocky start 🎬 #behindthescenes #creator', media: [{ kind: 'gen', seed: 622, video: true }],
+      stats: { reactions: 52, reactionKinds: ['like', 'love'], comments: 0, shares: 1, views: 5000 } }),
+    newPost(63, { time: '3d', text: 'Tagging the best creator in town 🙌', media: [{ kind: 'gen', seed: 633 }, { kind: 'gen', seed: 634 }],
+      stats: { reactions: 310, reactionKinds: ['like'], comments: 18, shares: 3, views: 0 } }),
+    newPost(64, { author: selfAuthor(84), time: '5d', text: 'New week, new ideas. What should I film next?', stats: { reactions: 230, reactionKinds: ['like', 'haha'], comments: 41, shares: 2, views: 0 } }),
+  ];
+  return {
+    name, avatar: { kind: 'gen', seed: 777 }, cover: { kind: 'gen', seed: 778 }, ring: true, verified: false,
+    followers: 43000, following: 0, posts: 137, category: 'Digital creator', showCategory: true, buttons: 'follow', tab: 'all',
+    details: [{ icon: 'star', text: '4 reviews' }],
+    contact: [{ icon: 'messenger', text: name }],
+    items,
+  };
+}
+
 export const DEFAULT_FB = () => ({
   version: 1,
   theme: 'light',
@@ -81,7 +107,15 @@ export const DEFAULT_FB = () => ({
   chrome: { messenger: '9+', video: '9+', notifications: '7' },
   statusBar: { show: false, time: '12:30', battery: 80 },
   items: demoFeed(),
+  view: 'feed',
+  profile: demoProfile(),
 });
+
+/** Which phone screen is open: 'feed' or 'profile'. The items list and the editor work on that screen's items. */
+export const fbView = () => (fbState.view === 'profile' ? 'profile' : 'feed');
+export const itemsPath = () => (fbView() === 'profile' ? 'profile.items' : 'items');
+export const curItems = (s = fbState) => (s.view === 'profile' ? s.profile.items : s.items);
+export function setFbView(v) { if (v !== fbView()) updateFb((s) => { s.view = v === 'profile' ? 'profile' : 'feed'; }); }
 
 export function replaceFbState(next) { fbState = next; save(); emit(); }
 
@@ -109,7 +143,7 @@ function normMedia(m) {
 }
 function normAuthor(a, seed) {
   a = isObj(a) ? a : {};
-  return { name: str(a.name, fakeName(seed)), avatar: normMedia(a.avatar) || { kind: 'gen', seed }, verified: !!a.verified, follow: a.follow !== false };
+  return { name: str(a.name, fakeName(seed)), avatar: normMedia(a.avatar) || { kind: 'gen', seed }, verified: !!a.verified, follow: a.follow !== false, ...(a.self ? { self: true } : {}) };
 }
 const normComment = (c, k) => (isObj(c) ? {
   id: str(c.id) || fbId('c'), author: normAuthor(c.author, 700 + k), time: str(c.time), text: str(c.text),
@@ -153,6 +187,21 @@ function normItem(it, i) {
   }
   return null;
 }
+function normProfile(p) {
+  const d = demoProfile();
+  if (!isObj(p)) return d;
+  const rows = (v, def) => (Array.isArray(v) ? v : def).filter(isObj).slice(0, 20)
+    .map((r) => ({ icon: PROFILE_ICONS.includes(r.icon) ? r.icon : 'info', text: str(r.text) }));
+  return {
+    name: str(p.name, d.name), avatar: normMedia(p.avatar) || d.avatar, cover: normMedia(p.cover) || d.cover,
+    ring: p.ring !== false, verified: !!p.verified,
+    followers: num(p.followers ?? d.followers), following: num(p.following ?? d.following), posts: num(p.posts ?? d.posts),
+    category: str(p.category, d.category), showCategory: p.showCategory !== false,
+    buttons: PROFILE_BUTTONS.includes(p.buttons) ? p.buttons : 'follow', tab: PROFILE_TABS.includes(p.tab) ? p.tab : 'all',
+    details: rows(p.details, d.details), contact: rows(p.contact, d.contact),
+    items: Array.isArray(p.items) ? p.items.map(normItem).filter(Boolean) : d.items,
+  };
+}
 /** Returns a complete state built from untrusted JSON, or null when it is not a saved Facebook feed. */
 export function normalizeFb(s) {
   if (!isObj(s) || s.version !== 1 || !Array.isArray(s.items)) return null;
@@ -166,6 +215,8 @@ export function normalizeFb(s) {
     chrome: { messenger: str(ch.messenger, d.chrome.messenger), video: str(ch.video, d.chrome.video), notifications: str(ch.notifications, d.chrome.notifications) },
     statusBar: (() => { const sb = isObj(s.statusBar) ? s.statusBar : {}; return { show: !!sb.show, time: str(sb.time, d.statusBar.time), battery: Math.min(100, num(sb.battery ?? d.statusBar.battery)) }; })(),
     items: s.items.map(normItem).filter(Boolean),
+    view: s.view === 'profile' ? 'profile' : 'feed',
+    profile: normProfile(s.profile),
   };
 }
 // after the normalisation helpers above: load() needs them (const functions are not hoisted)

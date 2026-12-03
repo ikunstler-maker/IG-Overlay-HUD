@@ -31,7 +31,7 @@ Object.assign(UI_STRINGS.uk, {
 });
 
 let rec = null; // { stream, recorder, chunks, mime, started, timer, prevMode }
-const TAPS_KEY = 'overlay-studio:fbTaps';
+const TAPS_KEY = 'overlay-studio:fbTaps2'; // new key: tap circles are off by default (owner 2026-12-03: no circles in the video)
 const SOUND_KEY = 'overlay-studio:fbRecSound';
 const readFlag = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v === '1'; } catch (_) { return d; } };
 const writeFlag = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch (_) {} };
@@ -209,7 +209,7 @@ function setupTaps() {
 export function initFbRecord() {
   const taps = $('#fbRecTaps');
   const sound = $('#fbRecSound');
-  taps.checked = readFlag(TAPS_KEY, true);
+  taps.checked = readFlag(TAPS_KEY, false);
   sound.checked = readFlag(SOUND_KEY, true);
   taps.addEventListener('change', () => writeFlag(TAPS_KEY, taps.checked));
   sound.addEventListener('change', () => writeFlag(SOUND_KEY, sound.checked));

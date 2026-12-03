@@ -8,7 +8,7 @@
 //   otherwise values of non-focused controls are synced in place (focus and caret survive).
 import { $, $$, escapeHtml, getPath, setPath, toast } from './utils.js';
 import { t, UI_STRINGS, onUiLangChange } from './ui-lang.js';
-import { fbCount, fbId, fbState, newReel, onFbChange, updateFb, usedMediaIds } from './fb-state.js';
+import { PROFILE_BUTTONS, PROFILE_ICONS, curItems, fbCount, fbId, fbState, itemsPath, newReel, onFbChange, updateFb, usedMediaIds } from './fb-state.js';
 import { cachedMediaUrl, gcMedia, getMediaUrl, putMedia } from './fb-store.js';
 import { avatarSvg, fakeAuthor, fakeComment, fakeName, randSeed, sceneSvg } from './fb-fake.js';
 import { itemIndexOf, onSelect, selectPath, selectedPath } from './fb-edit.js';
@@ -41,6 +41,14 @@ Object.assign(UI_STRINGS.en, {
   'fbe.meName': 'Your name («Comment as …»)', 'fbe.meAvatar': 'Your avatar', 'fbe.badges': 'Badges in the top bar',
   'fbe.bMessenger': 'Messenger', 'fbe.bVideo': 'Video', 'fbe.bNotif': 'Notifications',
   'fbe.badgeHint': 'Empty field hides the badge.',
+  'fbe.prName': 'Page name', 'fbe.prAvatar': 'Profile picture', 'fbe.prRing': 'Blue story ring around the picture', 'fbe.prCover': 'Cover photo',
+  'fbe.prVerified': 'Verified badge', 'fbe.prFollowers': 'Followers', 'fbe.prFollowing': 'Following', 'fbe.prPosts': 'Posts',
+  'fbe.prCategory': 'Category', 'fbe.prCatShow': 'Show the category', 'fbe.prButtons': 'Buttons',
+  'fbe.prBtn.follow': 'Follow + Message (a page)', 'fbe.prBtn.friend': 'Add friend + Message (a person)', 'fbe.prBtn.own': 'Add to story + Edit profile (your own)',
+  'fbe.prDetails': 'Details', 'fbe.prContact': 'Contact info', 'fbe.prRowAdd': '+ Add a line', 'fbe.prIcon': 'Icon', 'fbe.prText': 'Text',
+  'fbe.ic.star': 'Star', 'fbe.ic.messenger': 'Messenger', 'fbe.ic.info': 'Info', 'fbe.ic.work': 'Work', 'fbe.ic.home': 'Home', 'fbe.ic.link': 'Link',
+  'fbe.ic.phone': 'Phone', 'fbe.ic.mail': 'Email', 'fbe.ic.clock': 'Hours', 'fbe.ic.pin': 'Place',
+  'fbe.selfAuthor': 'Posted by this page (name and picture come from the profile)', 'fbe.selfNote': 'Turn it off for a post by someone else: it appears in «Mentions».',
   'fbe.status': 'Phone status bar', 'fbe.statusShow': 'Show time and battery above the app', 'fbe.statusTime': 'Time', 'fbe.statusBattery': 'Battery, %',
   'fbe.uploadFail': 'Could not save the file: {err}', 'fbe.notImage': 'Choose a picture file.',
 });
@@ -71,6 +79,14 @@ Object.assign(UI_STRINGS.uk, {
   'fbe.meName': "Ваше ім'я («Comment as …»)", 'fbe.meAvatar': 'Ваша аватарка', 'fbe.badges': 'Значки на верхній панелі',
   'fbe.bMessenger': 'Messenger', 'fbe.bVideo': 'Відео', 'fbe.bNotif': 'Сповіщення',
   'fbe.badgeHint': 'Порожнє поле — значка не буде.',
+  'fbe.prName': 'Назва сторінки', 'fbe.prAvatar': 'Фото профілю', 'fbe.prRing': 'Синє кільце історії навколо фото', 'fbe.prCover': 'Обкладинка',
+  'fbe.prVerified': 'Позначка верифікації', 'fbe.prFollowers': 'Підписники', 'fbe.prFollowing': 'Стежить', 'fbe.prPosts': 'Дописи',
+  'fbe.prCategory': 'Категорія', 'fbe.prCatShow': 'Показувати категорію', 'fbe.prButtons': 'Кнопки',
+  'fbe.prBtn.follow': 'Follow + Message (сторінка)', 'fbe.prBtn.friend': 'Add friend + Message (людина)', 'fbe.prBtn.own': 'Add to story + Edit profile (ваша)',
+  'fbe.prDetails': 'Details', 'fbe.prContact': 'Contact info', 'fbe.prRowAdd': '+ Додати рядок', 'fbe.prIcon': 'Значок', 'fbe.prText': 'Текст',
+  'fbe.ic.star': 'Зірка', 'fbe.ic.messenger': 'Messenger', 'fbe.ic.info': 'Інформація', 'fbe.ic.work': 'Робота', 'fbe.ic.home': 'Дім', 'fbe.ic.link': 'Посилання',
+  'fbe.ic.phone': 'Телефон', 'fbe.ic.mail': 'Пошта', 'fbe.ic.clock': 'Години роботи', 'fbe.ic.pin': 'Місце',
+  'fbe.selfAuthor': 'Допис цієї сторінки (ім\'я та фото — з профілю)', 'fbe.selfNote': 'Вимкніть для допису іншої людини: він з\'явиться у «Mentions».',
   'fbe.status': 'Рядок стану телефона', 'fbe.statusShow': 'Показувати час і батарею над застосунком', 'fbe.statusTime': 'Час', 'fbe.statusBattery': 'Батарея, %',
   'fbe.uploadFail': 'Не вдалося зберегти файл: {err}', 'fbe.notImage': 'Виберіть файл із картинкою.',
 });
@@ -78,10 +94,12 @@ Object.assign(UI_STRINGS.uk, {
 const KINDS = ['like', 'love', 'haha', 'wow', 'care'];
 const E = escapeHtml;
 const P = (p) => ` data-fbe-path="${E(p)}"`;
-let nidN = 0;
-const nid = () => `fbe${++nidN}`;
+// ids are numbered per panel part and restart on each render: stable between runs (smoke UI snapshot)
+let nidN = 0, nidP = '';
+const nid = () => `fbe${nidP}${++nidN}`;
+const idScope = (p) => { nidP = p; nidN = 0; };
 
-let edRoot, glRoot, fileInput, fileCb = null;
+let edRoot, glRoot, prRoot, prKey = '', fileInput, fileCb = null;
 let curIdx = null, curKey = '', glKey = '';
 let programmatic = false, pendingFocus = null;
 const openState = new Map(); // data-fbe-key → open?
@@ -214,7 +232,8 @@ function postForm(it, b) {
     + iconBtn('✕', 'del', `${b}.media`, t('fbe.remove'), k) + `</div>`
     + (m.kind === 'gen' ? checkField(t('fbe.asVideo'), `${b}.media.${k}.video`) : (m.video ? `<span class="hint">${E(t('fbe.isVideo'))}</span>` : ''))
     + `</div>`).join('');
-  return sub(`au|${it.id}`, `${b}.author`, E(t('fbe.author')), authorBlock(`${b}.author`))
+  const own = b.startsWith('profile.') ? checkField(t('fbe.selfAuthor'), `${b}.author.self`) + `<p class="hint">${E(t('fbe.selfNote'))}</p>` : '';
+  return sub(`au|${it.id}`, `${b}.author`, E(t('fbe.author')), own + (it.author?.self ? '' : authorBlock(`${b}.author`)))
     + sub(`tx|${it.id}`, '', E(t('fbe.post')),
       textField(t('fbe.time'), `${b}.time`, { ph: t('fbe.timePh') })
       + selectField(t('fbe.privacy'), `${b}.privacy`, [['public', t('fbe.public')], ['friends', t('fbe.friends')]])
@@ -266,11 +285,12 @@ const FORMS = { post: postForm, stories: storiesForm, reels: reelsForm, interest
 function structSig(v) {
   return JSON.stringify(v, (k, x) => {
     if (x && typeof x === 'object' && !Array.isArray(x) && (x.kind === 'gen' || x.kind === 'file')) return `M${x.kind}${x.id || x.seed}${x.video ? 'v' : ''}`;
-    if (typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean') return k === 'id' || k === 'type' ? x : 0;
+    if (typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean') return k === 'id' || k === 'type' || k === 'self' || k === 'icon' ? x : 0;
     return x;
   });
 }
-const itemKey = (i) => (i == null || !fbState.items[i] ? 'none' : `${i}:${fbState.items.length}:${structSig(fbState.items[i])}:${cropOpen}`);
+const itemKey = (i) => (i == null || !curItems()[i] ? 'none' : `${itemsPath()}:${i}:${curItems().length}:${structSig(curItems()[i])}:${cropOpen}`);
+const profileKey = () => { const { items, tab, ...rest } = fbState.profile || {}; return structSig(rest) + cropOpen; };
 const globalKey = () => structSig(fbState.me?.avatar) + cropOpen;
 
 // ---------- render / sync ----------
@@ -306,20 +326,45 @@ function rebuild(root, html) {
 }
 function renderEditor() {
   curKey = itemKey(curIdx);
-  const it = curIdx != null ? fbState.items[curIdx] : null;
+  idScope('i');
+  const it = curIdx != null ? curItems()[curIdx] : null;
   if (!it || !FORMS[it.type]) { rebuild(edRoot, `<p class="note fbe-empty">${E(t('fbe.hint'))}</p>`); return; }
-  const b = `items.${curIdx}`;
-  const head = `<div class="fbe-head"><b>${E(t('fbe.type.' + it.type))}</b><span class="note">${E(t('fbe.itemN', { n: curIdx + 1, total: fbState.items.length }))}</span></div>`;
+  const b = `${itemsPath()}.${curIdx}`;
+  const head = `<div class="fbe-head"><b>${E(t('fbe.type.' + it.type))}</b><span class="note">${E(t('fbe.itemN', { n: curIdx + 1, total: curItems().length }))}</span></div>`;
   rebuild(edRoot, `<div class="fbe-item"${P(b)} tabindex="-1">${head}${FORMS[it.type](it, b)}</div>`);
 }
 function renderGlobal() {
   glKey = globalKey();
+  idScope('g');
   rebuild(glRoot, `<div class="fbe-group"${P('me')}>${textField(t('fbe.meName'), 'me.name', { rand: true })}${avatarField(t('fbe.meAvatar'), 'me.avatar')}</div>`
     + `<div class="fbe-group"${P('chrome')}><div class="subhead">${E(t('fbe.badges'))}</div>`
     + textField(t('fbe.bMessenger'), 'chrome.messenger', { max: 5 }) + textField(t('fbe.bVideo'), 'chrome.video', { max: 5 })
     + textField(t('fbe.bNotif'), 'chrome.notifications', { max: 5 }) + `<p class="hint">${E(t('fbe.badgeHint'))}</p></div>`
     + `<div class="fbe-group"${P('statusBar')}><div class="subhead">${E(t('fbe.status'))}</div>`
     + checkField(t('fbe.statusShow'), 'statusBar.show') + textField(t('fbe.statusTime'), 'statusBar.time', { max: 8 }) + numField(t('fbe.statusBattery'), 'statusBar.battery') + '</div>');
+}
+function renderProfile() {
+  if (!prRoot) return;
+  prKey = profileKey();
+  idScope('p');
+  const pr = fbState.profile || {};
+  const rows = (key) => {
+    const list = pr[key] || [];
+    return `<div class="fbe-group"${P(`profile.${key}`)}><div class="subhead">${E(t(key === 'details' ? 'fbe.prDetails' : 'fbe.prContact'))}</div>`
+      + list.map((r, k) => `<div class="fbe-prrow"${P(`profile.${key}.${k}`)}>`
+        + `<select data-fbe-kind="select"${P(`profile.${key}.${k}.icon`)} aria-label="${E(t('fbe.prIcon'))}">${PROFILE_ICONS.map((ic) => `<option value="${ic}">${E(t('fbe.ic.' + ic))}</option>`).join('')}</select>`
+        + `<input type="text" dir="auto" autocomplete="off" data-fbe-kind="text"${P(`profile.${key}.${k}.text`)} aria-label="${E(t('fbe.prText'))}">`
+        + iconBtn('✕', 'del', `profile.${key}`, t('fbe.remove'), k) + `</div>`).join('')
+      + `<div class="fb-row-btns">${actBtn(E(t('fbe.prRowAdd')), 'row-add', `profile.${key}`)}</div></div>`;
+  };
+  rebuild(prRoot, `<div class="fbe-group"${P('profile')}>`
+    + textField(t('fbe.prName'), 'profile.name') + checkField(t('fbe.prVerified'), 'profile.verified')
+    + avatarField(t('fbe.prAvatar'), 'profile.avatar') + checkField(t('fbe.prRing'), 'profile.ring', true)
+    + mediaOne(t('fbe.prCover'), 'profile.cover') + `</div>`
+    + `<div class="fbe-group">` + numField(t('fbe.prFollowers'), 'profile.followers') + numField(t('fbe.prFollowing'), 'profile.following') + numField(t('fbe.prPosts'), 'profile.posts')
+    + textField(t('fbe.prCategory'), 'profile.category') + checkField(t('fbe.prCatShow'), 'profile.showCategory', true)
+    + selectField(t('fbe.prButtons'), 'profile.buttons', PROFILE_BUTTONS.map((b) => [b, t('fbe.prBtn.' + b)])) + `</div>`
+    + rows('details') + rows('contact'));
 }
 const toInt = (v) => Math.max(0, Math.floor(Number(v) || 0));
 function syncValues(root) {
@@ -440,6 +485,7 @@ const ACTS = {
   }),
   crop: (tg) => setCropOpen(cropOpen === tg ? null : tg),
   'm1-rand': (tg) => { const old = getPath(fbState, tg); setAt(tg, { kind: 'gen', seed: randSeed(), ...(old?.video ? { video: true } : {}) }); gc(); },
+  'row-add': (tg) => updateFb((s) => { const a = getPath(s, tg); if (Array.isArray(a) && a.length < 20) a.push({ icon: 'info', text: '' }); }),
   del: (tg, k) => { if (!arr(tg)) return; updateFb((s) => getPath(s, tg).splice(k, 1)); gc(); },
   up: (tg, k) => move(tg, k, -1, 'up'),
   down: (tg, k) => move(tg, k, 1, 'down'),
@@ -552,9 +598,10 @@ function flash(el) {
 }
 function reveal(path, source) {
   const global = /^(me|chrome|statusBar)(\.|$)/.test(path);
-  const sec = $(global ? '#fbGlobalSec' : '#fbEditorSec');
+  const prof = isProfilePath(path);
+  const sec = $(global ? '#fbGlobalSec' : prof ? '#fbProfileSec' : '#fbEditorSec');
   if (sec && !sec.open) sec.open = true;
-  const root = global ? glRoot : edRoot;
+  const root = global ? glRoot : prof ? prRoot : edRoot;
   const { el, matched } = findTarget(root, path);
   if (!el) return;
   for (let d = el.tagName === 'DETAILS' ? el : el.closest('details'); d && root.contains(d); d = d.parentElement?.closest('details')) {
@@ -563,7 +610,7 @@ function reveal(path, source) {
   }
   const isCtl = !!el.dataset.fbeKind;
   const box = isCtl ? (el.closest('.fbe-field') || el) : el;
-  const itemRoot = /^items\.\d+$/.test(matched);
+  const itemRoot = /^(profile\.)?items\.\d+$/.test(matched);
   let focusEl = isCtl ? el : null;
   // a group (media, avatar, music, sticker…) is only flashed: focusing its first control could make
   // Enter/Space delete or replace something by accident
@@ -572,8 +619,9 @@ function reveal(path, source) {
   flash(box);
 }
 
+const isProfilePath = (p) => /^profile(\.|$)/.test(p || '') && !/^profile\.items(\.|$)/.test(p);
 function handleSelect(path, source) {
-  if (path && /^(me|chrome|statusBar)(\.|$)/.test(path)) {
+  if (path && (/^(me|chrome|statusBar)(\.|$)/.test(path) || isProfilePath(path))) {
     if (source === 'phone' || source === 'list') reveal(path, source);
     return;
   }
@@ -585,6 +633,7 @@ function handleSelect(path, source) {
 export function initFbEditor() {
   edRoot = $('#fbEditor');
   glRoot = $('#fbGlobal');
+  prRoot = $('#fbProfile');
   if (!edRoot || !glRoot) return;
   fileInput = document.createElement('input');
   fileInput.type = 'file';
@@ -598,7 +647,7 @@ export function initFbEditor() {
     if (files.length && cb) cb(files);
   });
   ($('#fbEditorSec') || edRoot).append(fileInput);
-  for (const root of [edRoot, glRoot]) {
+  for (const root of [edRoot, glRoot, prRoot].filter(Boolean)) {
     root.addEventListener('input', onInput);
     root.addEventListener('click', onClick);
     root.addEventListener('focusin', onFocusIn);
@@ -608,16 +657,22 @@ export function initFbEditor() {
   curIdx = itemIndexOf(selectedPath());
   renderEditor();
   renderGlobal();
+  renderProfile();
   onSelect(handleSelect);
   onCropOpen(() => {
     if (itemKey(curIdx) !== curKey) renderEditor();
     if (globalKey() !== glKey) renderGlobal();
+    if (profileKey() !== prKey) renderProfile();
     const panel = document.querySelector(`[data-fbc-panel="${CSS.escape(cropOpen || '')}"]`);
     if (panel) scrollToField(panel, 'nearest', 'smooth');
   });
   onFbChange(() => {
     if (itemKey(curIdx) !== curKey) renderEditor(); else syncValues(edRoot);
     if (globalKey() !== glKey) renderGlobal(); else syncValues(glRoot);
+    if (prRoot) { if (profileKey() !== prKey) renderProfile(); else syncValues(prRoot); }
+    // the open screen changed (feed ↔ profile): the selected item belongs to the other list
+    const i = itemIndexOf(selectedPath());
+    if (i !== curIdx) { curIdx = i; renderEditor(); }
   });
-  onUiLangChange(() => { renderEditor(); renderGlobal(); });
+  onUiLangChange(() => { renderEditor(); renderGlobal(); renderProfile(); });
 }

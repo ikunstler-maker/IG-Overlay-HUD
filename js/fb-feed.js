@@ -9,7 +9,8 @@ import { applyFitAll, cropAttrs, initFitListeners } from './fb-crop.js';
 //   Every editable element carries data-edit="<path inside fbState>" (FB-4 opens that field on click).
 //   openOverlay(html, kind) / closeOverlay()               full-phone layer: 'sheet' (comments) or 'viewer' (reel)
 import { $, $$, escapeHtml } from './utils.js';
-import { fbState, onFbChange, updateFb } from './fb-state.js';
+import { curItems, fbState, fbView, onFbChange, setFbView, updateFb } from './fb-state.js';
+import { t } from './ui-lang.js';
 import { getMediaUrl, cachedMediaUrl } from './fb-store.js';
 import { avatarSvg, sceneSvg } from './fb-fake.js';
 import { FBI } from './fb-icons.js';
@@ -23,6 +24,9 @@ const renderers = new Map();
 const actions = new Map();
 export function registerRenderer(type, fn) { renderers.set(type, fn); }
 export function registerAction(name, fn) { actions.set(name, fn); }
+/** Other phone screens (the profile page): { top(), body(), afterRender(screen, phone), nav }. */
+const screens = new Map();
+export function registerScreen(name, def) { screens.set(name, def); }
 
 // ---------- media helpers ----------
 /** <img>/<video> for a Media ref. opts: { cls, w, h (aspect of generated pictures), alt, autoplay } */
@@ -61,6 +65,8 @@ export async function hydrateMedia(root) {
 
 // ---------- shell ----------
 let screen, feedEl, overlayEl, phoneEl, mounted = false;
+let shownView = null;
+const scrollMemo = {};
 
 function statusBar() {
   const sb = fbState.statusBar;
@@ -98,29 +104,39 @@ function bottomNav() {
     <button type="button" aria-label="Friends">${FBI.friends}</button>
     <button type="button" aria-label="Marketplace">${FBI.marketplace}</button>
     <button type="button" aria-label="Notifications" data-edit="chrome.notifications">${FBI.bell}${badge(c.notifications)}</button>
-    <button type="button" aria-label="Profile" data-edit="me.avatar">${avatarHtml(fbState.me.avatar, 28, { mpath: 'me.avatar' })}</button>
+    <button type="button" aria-label="Profile" data-edit="me.avatar" data-act="open-profile">${avatarHtml(fbState.me.avatar, 28, { mpath: 'me.avatar' })}</button>
   </nav>`;
 }
 
-function renderFeed() {
-  const html = fbState.items.map((it, i) => {
+/** Items → HTML. list: [{ it, i }] with the item's real index in its list (base 'items' or 'profile.items'). */
+export function renderItems(list, base) {
+  return list.map(({ it, i }) => {
     const fn = renderers.get(it.type);
-    const body = fn ? fn(it, i, { path: `items.${i}` }) : `<div class="fb-card fb-unknown">${esc(it.type)}</div>`;
+    const body = fn ? fn(it, i, { path: `${base}.${i}` }) : `<div class="fb-card fb-unknown">${esc(it.type)}</div>`;
     return `<section class="fb-item fb-item-${esc(it.type)}" data-index="${i}" data-id="${esc(it.id)}">${body}</section>`;
   }).join('');
-  return html + '<div class="fb-end"></div>';
+}
+function renderFeed() {
+  return renderItems(fbState.items.map((it, i) => ({ it, i })), 'items') + '<div class="fb-end"></div>';
 }
 
 export function renderFb() {
   if (!mounted || appView !== 'fb') return;
   phoneEl.dataset.theme = fbState.theme === 'dark' ? 'dark' : 'light';
-  const top = screen.scrollTop;
+  const view = fbView();
+  const scr = view === 'profile' ? screens.get('profile') : null;
+  // each screen keeps its own scroll position
+  if (shownView && shownView !== view) { scrollMemo[shownView] = screen.scrollTop; }
+  const top = shownView && shownView !== view ? (scrollMemo[view] || 0) : screen.scrollTop;
+  shownView = view;
+  phoneEl.classList.toggle('fb-on-profile', !!scr);
+  syncViewUi(view);
   // keep playing videos across re-renders (typing in the editor re-renders the feed)
   const vkey = (v, k) => `${v.closest('[data-id]')?.dataset.id}|${v.dataset.fbMedia}|${k}`;
   const keep = new Map();
   $$('video[data-fb-media]', feedEl).forEach((v, k) => keep.set(vkey(v, k), v));
-  $('#fbTopSlot').innerHTML = statusBar() + topBar();
-  feedEl.innerHTML = renderFeed();
+  $('#fbTopSlot').innerHTML = statusBar() + (scr ? scr.top() : topBar());
+  feedEl.innerHTML = scr ? scr.body() : renderFeed();
   $$('video[data-fb-media]', feedEl).forEach((v, k) => {
     const old = keep.get(vkey(v, k));
     if (old && old.src) {
@@ -130,8 +146,9 @@ export function renderFb() {
       v.replaceWith(old);
     }
   });
-  $('#fbNavSlot').innerHTML = bottomNav();
+  $('#fbNavSlot').innerHTML = scr && scr.nav === false ? '' : bottomNav();
   screen.scrollTop = top;
+  scr?.afterRender?.(screen, phoneEl);
   hydrateMedia(phoneEl);
   applyFitAll(phoneEl);
   syncVideos();
@@ -237,6 +254,17 @@ function markSelected() {
   if (!path || fbMode !== 'edit') return;
   for (const el of $$('[data-edit]', phoneEl)) if (el.dataset.edit === path) el.classList.add('fb-sel');
 }
+let lastViewUi = null;
+function syncViewUi(view) {
+  for (const b of $$('[data-fb-view]')) b.setAttribute('aria-pressed', String(b.dataset.fbView === view));
+  const sum = $('#fbListSec > summary');
+  const key = view === 'profile' ? 'sec.fbItemsProfile' : 'sec.fbItems';
+  if (sum && sum.dataset.i18n !== key) { sum.dataset.i18n = key; sum.textContent = t(key); }
+  const prSec = $('#fbProfileSec');
+  if (prSec && view === 'profile' && lastViewUi !== 'profile') prSec.open = true;
+  if (lastViewUi && lastViewUi !== view) selectPath(null, 'panel'); // the selection belonged to the other screen
+  lastViewUi = view;
+}
 function applyMode() {
   phoneEl.dataset.fbmode = fbMode;
   for (const b of $$('[data-fb-mode]')) b.setAttribute('aria-pressed', String(b.dataset.fbMode === fbMode));
@@ -244,6 +272,7 @@ function applyMode() {
 }
 function setupEditMode() {
   for (const b of $$('[data-fb-mode]')) b.addEventListener('click', () => setFbMode(b.dataset.fbMode));
+  for (const b of $$('[data-fb-view]')) b.addEventListener('click', () => setFbView(b.dataset.fbView));
   onFbModeChange(applyMode);
   let raf = 0;
   new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(markSelected); }).observe(phoneEl, { childList: true, subtree: true });
@@ -252,8 +281,8 @@ function setupEditMode() {
     if (source === 'phone' || !path) return;
     // chosen in the panel: bring the item (or the field) into view in the feed
     const i = itemIndexOf(path);
-    if (i == null || overlayOpen()) return;
-    const target = $('[data-edit="' + CSS.escape(path) + '"]', feedEl) || $('.fb-item[data-index="' + i + '"]', feedEl);
+    if (overlayOpen()) return;
+    const target = $('[data-edit="' + CSS.escape(path) + '"]', feedEl) || (i != null ? $('.fb-item[data-index="' + i + '"]', feedEl) : null);
     if (!target) return;
     const tr = target.getBoundingClientRect(), sr = screen.getBoundingClientRect();
     if (tr.top >= sr.top && tr.bottom <= sr.bottom) return;
@@ -320,6 +349,7 @@ export function initFb() {
     if (nestedClose) nestedClose.click(); else closeOverlay();
   });
   setupDragScroll();
+  screen.addEventListener('scroll', () => { if (fbView() === 'profile') screens.get('profile')?.afterRender?.(screen, phoneEl); }, { passive: true });
   // desktop: the page never scrolls (the panel and the phone scroll on their own); focus/scroll side effects must not push the header up
   const wide = window.matchMedia('(min-width: 901px)');
   window.addEventListener('scroll', () => { if (appView === 'fb' && wide.matches && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); });
@@ -331,6 +361,6 @@ export function initFb() {
 /** Item helpers for action handlers: index of the feed item that contains el. */
 export function itemOf(el) {
   const sec = el.closest('[data-index]');
-  return sec ? { index: +sec.dataset.index, item: fbState.items[+sec.dataset.index] } : null;
+  return sec ? { index: +sec.dataset.index, item: curItems()[+sec.dataset.index] } : null;
 }
 export { updateFb, fbState };

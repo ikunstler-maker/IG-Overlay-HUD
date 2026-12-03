@@ -1,9 +1,9 @@
 // Facebook tab: feed items list in the left panel (FB-4).
-// One row per fbState.items entry: thumbnail, type, subtitle, ↑ ↓ ⧉ ✕; drag ⋮⋮ to reorder (pointer events → mouse and touch).
+// One row per curItems() entry: thumbnail, type, subtitle, ↑ ↓ ⧉ ✕; drag ⋮⋮ to reorder (pointer events → mouse and touch).
 // Clicking a row selects 'items.N' (source 'list'); selections from the phone or the editor highlight the row.
 import { $, $$, escapeHtml } from './utils.js';
 import { UI_STRINGS, onUiLangChange, t } from './ui-lang.js';
-import { fbId, fbState, newInterests, newPost, newReels, newStories, onFbChange, updateFb, usedMediaIds } from './fb-state.js';
+import { curItems, fbView, itemsPath, selfAuthor, fbId, fbState, newInterests, newPost, newReels, newStories, onFbChange, updateFb, usedMediaIds } from './fb-state.js';
 import { itemIndexOf, onSelect, selectPath, selectedPath } from './fb-edit.js';
 import { cachedMediaUrl, gcMedia, getMediaUrl } from './fb-store.js';
 import { fakeCaption, randSeed, sceneSvg } from './fb-fake.js';
@@ -52,7 +52,7 @@ function itemLabel(it) {
 }
 const short = (s, n = 60) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 function itemSub(it) {
-  if (it.type === 'post') return short(it.author?.name) + (it.text ? ' · ' + short(it.text, 40) : '');
+  if (it.type === 'post') return short(it.author?.self ? fbState.profile?.name : it.author?.name) + (it.text ? ' · ' + short(it.text, 40) : '');
   if (it.type === 'stories') return t('fbl.nStories', { n: (it.items || []).length }) + ' · ' + short((it.items || []).map((x) => x.author?.name).filter(Boolean).join(', '), 50);
   if (it.type === 'reels') return t('fbl.nReels', { n: (it.items || []).length }) + (it.items?.[0]?.caption ? ' · ' + short(it.items[0].caption, 40) : '');
   if (it.type === 'interests') return short(it.question);
@@ -98,7 +98,7 @@ function btn(act, glyph, key, disabled) {
 function renderRows() {
   if (!ul) return;
   const top = ul.scrollTop;
-  const items = fbState.items;
+  const items = curItems();
   const sel = itemIndexOf(selectedPath());
   const html = items.map((it, i) => {
     const label = itemLabel(it), sub = itemSub(it);
@@ -161,13 +161,13 @@ function revealRow(row, panelToo = true) {
 function changeKeepingSelection(fn) {
   const path = selectedPath();
   const si = itemIndexOf(path);
-  const selId = si != null ? fbState.items[si]?.id : null;
-  const rest = si != null ? path.slice(('items.' + si).length) : '';
+  const selId = si != null ? curItems()[si]?.id : null;
+  const rest = si != null ? path.slice((itemsPath() + '.' + si).length) : '';
   updateFb(fn);
   if (selId == null) return;
-  const ni = fbState.items.findIndex((x) => x.id === selId);
+  const ni = curItems().findIndex((x) => x.id === selId);
   if (ni < 0) selectPath(null, 'list');
-  else if (ni !== si) selectPath('items.' + ni + rest, 'reorder');
+  else if (ni !== si) selectPath(itemsPath() + '.' + ni + rest, 'reorder');
 }
 
 // ---------- actions ----------
@@ -192,10 +192,11 @@ function makeItem(kind) {
 function addItem() {
   const item = makeItem(addKind);
   if (!item) return;
+  if (fbView() === 'profile' && item.type === 'post') item.author = selfAuthor(); // your own post on your page
   const si = itemIndexOf(selectedPath());
-  const at = si != null && si < fbState.items.length ? si + 1 : 0;
-  updateFb((s) => { s.items.splice(at, 0, item); });
-  selectPath('items.' + at, 'list');
+  const at = si != null && si < curItems().length ? si + 1 : 0;
+  updateFb((s) => { curItems(s).splice(at, 0, item); });
+  selectPath(itemsPath() + '.' + at, 'list');
 }
 /** Deep copy with fresh ids for the item and everything nested (stored media keep their ids). */
 function cloneWithNewIds(item) {
@@ -210,15 +211,15 @@ function cloneWithNewIds(item) {
   return copy;
 }
 function moveItem(from, to) {
-  if (from === to || from < 0 || to < 0 || from >= fbState.items.length || to >= fbState.items.length) return;
-  changeKeepingSelection((s) => { const [it] = s.items.splice(from, 1); s.items.splice(to, 0, it); });
+  if (from === to || from < 0 || to < 0 || from >= curItems().length || to >= curItems().length) return;
+  changeKeepingSelection((s) => { const [it] = curItems(s).splice(from, 1); curItems(s).splice(to, 0, it); });
 }
 function onListClick(e) {
   const b = e.target.closest('[data-fbl-act]');
   const li = e.target.closest('.fbl-row');
   if (!b || !li || b.disabled) return;
   const i = +li.dataset.fblI;
-  const it = fbState.items[i];
+  const it = curItems()[i];
   if (!it || it.id !== li.dataset.fblId) return; // stale row
   const act = b.dataset.fblAct;
   const refocus = (id, a) => {
@@ -230,17 +231,17 @@ function onListClick(e) {
     if (r.top < u.top) ul.scrollTop -= u.top - r.top + 4;
     else if (r.bottom > u.bottom) ul.scrollTop += r.bottom - u.bottom + 4;
   };
-  if (act === 'pick') selectPath('items.' + i, 'list');
+  if (act === 'pick') selectPath(itemsPath() + '.' + i, 'list');
   else if (act === 'up') { moveItem(i, i - 1); refocus(it.id, 'up'); }
   else if (act === 'down') { moveItem(i, i + 1); refocus(it.id, 'down'); }
   else if (act === 'dup') {
     const copy = cloneWithNewIds(it);
-    changeKeepingSelection((s) => { s.items.splice(i + 1, 0, copy); });
-    selectPath('items.' + (i + 1), 'reorder');
+    changeKeepingSelection((s) => { curItems(s).splice(i + 1, 0, copy); });
+    selectPath(itemsPath() + '.' + (i + 1), 'reorder');
     refocus(it.id, 'dup');
   } else if (act === 'del') {
     if (!confirm(t('fbl.delConfirm', { name: itemLabel(it) + (itemSub(it) ? ' · ' + short(itemSub(it), 40) : '') }))) return;
-    changeKeepingSelection((s) => { const k = s.items.findIndex((x) => x.id === it.id); if (k >= 0) s.items.splice(k, 1); });
+    changeKeepingSelection((s) => { const k = curItems(s).findIndex((x) => x.id === it.id); if (k >= 0) curItems(s).splice(k, 1); });
     gcMedia(usedMediaIds());
   }
 }
@@ -300,8 +301,8 @@ function setupDnD() {
     drag = null;
     clearMarks();
     if (!drop || !target) return;
-    const from = fbState.items.findIndex((x) => x.id === id);
-    let to = fbState.items.findIndex((x) => x.id === target.dataset.fblId);
+    const from = curItems().findIndex((x) => x.id === id);
+    let to = curItems().findIndex((x) => x.id === target.dataset.fblId);
     if (from < 0 || to < 0) return;
     if (after) to++;
     if (from < to) to--;

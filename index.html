@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="fb.css">
 <link rel="stylesheet" href="fb-posts.css">
 <link rel="stylesheet" href="fb-blocks.css">
+<link rel="stylesheet" href="fb-profile.css">
 <link rel="stylesheet" href="fb-list.css">
 <link rel="stylesheet" href="fb-editor.css">
 </head>
@@ -375,6 +376,10 @@
         </div>
       </div>
     </details>
+    <details class="sec" id="fbProfileSec">
+      <summary data-i18n="sec.fbProfile">Profile page</summary>
+      <div class="sec-body" id="fbProfile"></div>
+    </details>
     <details class="sec" id="fbListSec" open>
       <summary data-i18n="sec.fbItems">Feed items</summary>
       <div class="sec-body" id="fbList"></div>
@@ -390,12 +395,17 @@
   </aside>
   <main class="stage fb-stage" id="fbStage">
     <div class="fb-toolbar" id="fbToolbar" role="group" data-i18n-aria="fb.mode">
+      <span class="fb-seg" role="group" data-i18n-aria="fb.screen">
+        <button type="button" class="btn" data-fb-view="feed" aria-pressed="true" data-i18n="fb.scrFeed">Feed</button>
+        <button type="button" class="btn" data-fb-view="profile" aria-pressed="false" data-i18n="fb.scrProfile">Profile</button>
+      </span>
+      <span class="fb-toolbar-sep" aria-hidden="true"></span>
       <button type="button" class="btn" data-fb-mode="edit" aria-pressed="true" data-i18n="fb.modeEdit">Edit</button>
       <button type="button" class="btn" data-fb-mode="view" aria-pressed="false" data-i18n="fb.modeView">View</button>
       <span class="fb-toolbar-sep" aria-hidden="true"></span>
       <button type="button" class="btn primary" id="fbRecBtn" aria-pressed="false">⏺ Record</button>
       <span class="fb-rec-status" id="fbRecStatus" role="status" aria-live="polite"></span>
-      <label class="toggle"><input type="checkbox" id="fbRecTaps" checked><span class="track"></span><span data-i18n="fbr.taps">Show taps</span></label>
+      <label class="toggle"><input type="checkbox" id="fbRecTaps"><span class="track"></span><span data-i18n="fbr.taps">Show taps</span></label>
       <label class="toggle"><input type="checkbox" id="fbRecSound" checked><span class="track"></span><span data-i18n="fbr.sound">Video sound</span></label>
       <span class="fb-toolbar-hint" data-i18n="fb.modeHint">Edit: click anything in the phone to change it. View: the phone works like the app.</span>
     </div>
