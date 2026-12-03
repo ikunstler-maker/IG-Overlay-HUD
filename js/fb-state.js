@@ -19,6 +19,7 @@
 //             Reel = { id, author, media, caption, music: { artist, title }, stats: { likes, comments, shares, saves }, comments: [Comment] }
 //   interests { id, type, question, sub, options: [string] }
 import { debounce } from './utils.js';
+import { normCrop } from './fb-crop.js';
 import { fakeAuthor, fakeCaption, fakeComments, fakeName, fakeTrack } from './fb-fake.js';
 
 const KEY = 'overlay-studio:fb';
@@ -82,7 +83,6 @@ export const DEFAULT_FB = () => ({
   items: demoFeed(),
 });
 
-export let fbState = load();
 export function replaceFbState(next) { fbState = next; save(); emit(); }
 
 function load() {
@@ -101,8 +101,10 @@ const num = (v) => Math.max(0, Math.min(1e12, Math.floor(Number(v) || 0)));
 const list = (v) => (Array.isArray(v) ? v : []);
 function normMedia(m) {
   if (!isObj(m)) return null;
-  if (m.kind === 'file' && typeof m.id === 'string' && m.id) return { kind: 'file', id: m.id, video: !!m.video };
-  if (m.kind === 'gen') return { kind: 'gen', seed: num(m.seed) || 1, ...(m.video ? { video: true } : {}) };
+  const crop = normCrop(m.crop);
+  const c = crop ? { crop } : {};
+  if (m.kind === 'file' && typeof m.id === 'string' && m.id) return { kind: 'file', id: m.id, video: !!m.video, ...c };
+  if (m.kind === 'gen') return { kind: 'gen', seed: num(m.seed) || 1, ...(m.video ? { video: true } : {}), ...c };
   return null;
 }
 function normAuthor(a, seed) {
@@ -166,6 +168,8 @@ export function normalizeFb(s) {
     items: s.items.map(normItem).filter(Boolean),
   };
 }
+// after the normalisation helpers above: load() needs them (const functions are not hoisted)
+export let fbState = load();
 const saveNow = () => { try { localStorage.setItem(KEY, JSON.stringify(fbState)); } catch (_) {} };
 const save = debounce(saveNow, 250);
 if (typeof window !== 'undefined') window.addEventListener('pagehide', saveNow);

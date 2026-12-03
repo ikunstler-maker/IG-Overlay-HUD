@@ -26,3 +26,8 @@ Format per entry (≤8 lines): `## <title> — <area>` / Symptom (exact error te
 - Root cause: jsDelivr is blocked in the cloud session.
 - Fix: `npm i mediabunny@1.59.1 @mediabunny/aac-encoder@1.59.1` in a scratch folder and run smoke with `--deps <that>/node_modules`.
 - Seen: 2026-12-02
+
+## Facebook feed resets to the demo after a page reload
+- Symptom: edits in the Facebook tab survive tab switches but a reload shows the demo feed; localStorage `overlay-studio:fb` still has the data.
+- Cause: `export let fbState = load()` ran above the `const` helpers used by `normalizeFb()` (temporal dead zone), the error was swallowed by `try/catch` → `DEFAULT_FB()`.
+- Fix (FB-8): `load()` is called after the normalisation helpers. Keep it there; helpers that fb-state calls at load time from other modules must be function declarations (see `normCrop` in `js/fb-crop.js`).

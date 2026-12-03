@@ -46,6 +46,7 @@ python3 -m http.server 8000
 | `js/fb-state.js`, `js/fb-store.js`, `js/fb-fake.js` | Facebook: модель стрічки й збереження; фото й відео в IndexedDB; вигадані імена, тексти, аватарки й демо-картинки |
 | `js/fb-feed.js`, `js/fb-icons.js`, `js/fb-panel.js` | Facebook: телефон, прокрутка, вікна поверх стрічки; значки; ліва панель |
 | `js/fb-edit.js`, `js/fb-list.js`, `js/fb-editor.js`, `js/fb-record.js` | Facebook: режими й вибір поля; список елементів; редактор; запис екрана |
+| `js/fb-crop.js`, `js/fb-media.js` | Facebook: кадр медіа (наближення, зсув, по ширині/висоті); перетягування файлу й Ctrl+C / Ctrl+V туди, де курсор |
 | `js/fb-posts.js`, `js/fb-blocks.js` | Facebook: пости; Stories, Reels, картка інтересів, перегляд Reel, коментарі |
 | `fb.css`, `fb-posts.css`, `fb-blocks.css`, `fb-list.css`, `fb-editor.css` | оформлення вкладки Facebook |
 | `scripts/smoke.mjs` | автоматична перевірка: еталонні кадри Reels/Stories і знімки телефона Facebook, тексти інтерфейсу, консоль, пробний експорт |

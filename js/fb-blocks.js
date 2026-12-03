@@ -49,7 +49,7 @@ registerRenderer('stories', (item, index, ctx) => {
   const cards = (item.items || []).map((st, k) => {
     const p = `${ctx.path}.items.${k}`;
     return `<div class="fbb-story">
-      <div class="fbb-story-media"${ed(`${p}.media`)}>${mediaHtml(st.media, { cls: 'fbb-cover', w: 540, h: 960 })}</div>
+      <div class="fbb-story-media"${ed(`${p}.media`)}>${mediaHtml(st.media, { cls: 'fbb-cover', w: 540, h: 960, mpath: `${p}.media` })}</div>
       <span class="fbb-story-av">${avatarHtml(st.author?.avatar, 36, { ring: true, edit: `${p}.author.avatar` })}</span>
       <span class="fbb-story-name"${ed(`${p}.author.name`)}>${esc(st.author?.name)}</span>
     </div>`;
@@ -60,7 +60,7 @@ registerRenderer('stories', (item, index, ctx) => {
 // ---------- reels row ----------
 registerRenderer('reels', (item, index, ctx) => {
   const cards = (item.items || []).map((r, k) => `<button type="button" class="fbb-reel" data-act="open-reel" data-reel="${k}" data-edit="${ctx.path}.items.${k}.media" aria-label="Open reel">
-      ${mediaHtml(r.media, { cls: 'fbb-cover', w: 540, h: 960 })}
+      ${mediaHtml(r.media, { cls: 'fbb-cover', w: 540, h: 960, mpath: `${ctx.path}.items.${k}.media` })}
     </button>`).join('');
   return `${headerRow(FBI.reels, 'Reels')}<div class="fb-hscroll fbb-row fbb-reels">${cards}</div>`;
 });
@@ -82,7 +82,7 @@ function viewerHtml(index, k) {
     ? `<div class="fbb-rv-music"${ed(`${p}.music`)}>${FBI.music}<span>${esc([r.music.artist, r.music.title].filter(Boolean).join(' · '))}</span></div>` : '';
   const caption = r.caption ? `<div class="fbb-rv-cap"${ed(`${p}.caption`)}>${esc(r.caption)}</div>` : '';
   return `<div class="fbb-rv" data-fbb="reel" data-index="${index}" data-reel="${k}">
-    <div class="fbb-rv-media"${ed(`${p}.media`)}>${mediaHtml(r.media, { cls: 'fbb-cover', w: 1080, h: 1920 })}</div>
+    <div class="fbb-rv-media"${ed(`${p}.media`)}>${mediaHtml(r.media, { cls: 'fbb-cover', w: 1080, h: 1920, mpath: `${p}.media` })}</div>
     <div class="fbb-rv-shade"></div>
     <div class="fbb-rv-top">
       <button type="button" class="fbb-rv-ic" data-act="close-overlay" aria-label="Back">${FBI.back}</button>
@@ -158,7 +158,7 @@ function commentsData(index, k) {
 
 function commentHtml(c, path) {
   const body = c.sticker
-    ? `<div class="fbb-cm-sticker"${ed(`${path}.sticker`)}>${mediaHtml(c.sticker, { cls: 'fbb-cover', w: 400, h: 400 })}</div>`
+    ? `<div class="fbb-cm-sticker"${ed(`${path}.sticker`)}>${mediaHtml(c.sticker, { cls: 'fbb-cover', w: 400, h: 400, mpath: `${path}.sticker` })}</div>`
     : `<div class="fbb-cm-text"${ed(`${path}.text`)}>${esc(c.text)}</div>`;
   const likes = +c.likes > 0 ? `<span${ed(`${path}.likes`)}>${esc(fbCount(c.likes))}</span>` : `<span class="fbb-cm-nolikes"${ed(`${path}.likes`)}></span>`;
   return `<div class="fbb-cm">

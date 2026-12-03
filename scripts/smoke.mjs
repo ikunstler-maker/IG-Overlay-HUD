@@ -162,6 +162,14 @@ const frames = await page.evaluate(async () => {
   await page.keyboard.press('Escape');
   await page.evaluate(() => { document.querySelector('#fbScreen').scrollTop = 0; window.OverlayFb.selectPath('items.0.stats.reactions', 'phone'); });
   await shot('fb-edit-selected');
+  // framing (FB-8): zoomed and moved photo + avatar
+  await page.evaluate(() => {
+    const F = window.OverlayFb;
+    F.updateFb((s) => { s.items[0].media[0].crop = { z: 2, x: 30, y: 70, fit: 'cover' }; s.items[0].author.avatar.crop = { z: 1.8, x: 50, y: 30, fit: 'cover' }; });
+    F.selectPath(null, 'panel');
+  });
+  await shot('fb-framing');
+  await page.evaluate(() => { const F = window.OverlayFb; F.replaceFbState(F.DEFAULT_FB()); document.querySelector('#fbScreen').scrollTop = 0; F.selectPath('items.0.stats.reactions', 'phone'); });
   const fbFp = await page.evaluate(async () => {
     const out = {};
     const fp = () => [document.body.innerText, ...[...document.querySelectorAll('#fbLayout input, #fbLayout select, #fbLayout textarea')].map((e) => `${e.id}|${e.type}|${e.type === 'checkbox' ? e.checked : e.value}|${e.disabled}`)].join('\n');
