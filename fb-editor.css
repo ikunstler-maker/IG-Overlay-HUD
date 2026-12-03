@@ -35,7 +35,8 @@ details.fbe-sub > summary:focus-visible, details.fbe-card > summary:focus-visibl
 
 /* avatar row */
 .fbe-avrow { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; }
-.fbe-av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--panel3); }
+.fbe-av { display: block; flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--panel3); }
+.fbe-av img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* media */
 .fbe-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
@@ -78,3 +79,13 @@ input[type=text].fbe-num { width: 96px; flex: none; font-variant-numeric: tabula
   .fbe-avrow { grid-template-columns: 40px 1fr; }
   .fbe-avrow .fbe-btns { grid-column: 1 / -1; }
 }
+
+/* framing controls (FB-8) and drop targets in the panel */
+.fbc { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; padding: 10px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft); }
+.fbc-row { display: grid; grid-template-columns: minmax(90px, 36%) 1fr 44px; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.fbc-row input { width: 100%; }
+.fbc-row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.fbc-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.fbc-btns .btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+#fbSettings .fb-drop-hit { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; background: var(--accent-soft); }
+@media (max-width: 900px) { .fbc-btns .btn { min-height: 44px; } .fbc-row input { min-height: 44px; } }

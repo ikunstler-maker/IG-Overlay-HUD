@@ -63,9 +63,9 @@ function headerHtml(item, path) {
 const soundIsOn = (item, m) => (m?.kind === 'file' ? soundOn.has(item.id) : !soundOff.has(item.id));
 const soundBtn = (item, m) => `<button type="button" class="fbp-sound" data-act="fb-post-sound" aria-label="Sound">${soundIsOn(item, m) ? FBI.sound : FBI.muted}</button>`;
 
-function singleMedia(item, m) {
+function singleMedia(item, m, mpath) {
   const isFile = m.kind === 'file';
-  const inner = mediaHtml(m, { cls: 'fbp-m', w: 1080, h: 1350, alt: '' });
+  const inner = mediaHtml(m, { cls: 'fbp-m', w: 1080, h: 1350, alt: '', mpath });
   return `<div class="fbp-single${isFile ? ' fbp-file' : ''}">${inner}${m.video ? soundBtn(item, m) : ''}</div>`;
 }
 
@@ -76,7 +76,7 @@ function gridRows(n) {
   if (n === 4) return [[2, 1], [2, 1]];
   return [[2, 1], [3, 1]];
 }
-function gridMedia(item, media) {
+function gridMedia(item, media, path) {
   const rows = gridRows(media.length);
   const shown = rows.reduce((s, [c]) => s + c, 0);
   const extra = media.length - shown;
@@ -87,7 +87,7 @@ function gridMedia(item, media) {
       const m = media[i];
       const h = Math.round(1080 / ar);
       const last = i === shown - 1 && extra > 0;
-      return `<div class="fbp-tile" style="aspect-ratio:${ar}">${mediaHtml(m, { cls: 'fbp-m', w: 1080, h, alt: '' })}${last ? `<span class="fbp-plus">+${extra}</span>` : ''}${m?.video ? soundBtn(item, m) : ''}</div>`;
+      return `<div class="fbp-tile" style="aspect-ratio:${ar}">${mediaHtml(m, { cls: 'fbp-m', w: 1080, h, alt: '', mpath: `${path}.media.${i}` })}${last ? `<span class="fbp-plus">+${extra}</span>` : ''}${m?.video ? soundBtn(item, m) : ''}</div>`;
     }).join('');
     return `<div class="fbp-row">${tiles}</div>`;
   }).join('');
@@ -96,7 +96,7 @@ function gridMedia(item, media) {
 function mediaBlock(item, path) {
   const media = Array.isArray(item.media) ? item.media : [];
   if (!media.length) return '';
-  const inner = media.length === 1 ? singleMedia(item, media[0]) : gridMedia(item, media);
+  const inner = media.length === 1 ? singleMedia(item, media[0], `${path}.media.0`) : gridMedia(item, media, path);
   return `<div class="fbp-media" data-edit="${path}.media">${inner}</div>`;
 }
 

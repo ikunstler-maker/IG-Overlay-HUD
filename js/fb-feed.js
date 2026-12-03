@@ -1,5 +1,6 @@
 // Facebook tab: phone shell (top bar, bottom nav), the scrolling feed, overlays and shared helpers.
 // Item renderers register themselves (fb-posts.js, fb-blocks.js) — this module never imports them.
+import { applyFitAll, cropAttrs, initFitListeners } from './fb-crop.js';
 //
 // Contract for renderers:
 //   registerRenderer(type, (item, index, ctx) => html)      one feed item → HTML string (escape user text with esc())
@@ -27,26 +28,28 @@ export function registerAction(name, fn) { actions.set(name, fn); }
 /** <img>/<video> for a Media ref. opts: { cls, w, h (aspect of generated pictures), alt, autoplay } */
 export function mediaHtml(m, opts = {}) {
   const cls = esc(opts.cls || '');
-  if (!m) return `<div class="fb-media-missing ${cls}"></div>`;
+  if (!m) return `<div class="fb-media-missing ${cls}"${opts.mpath ? ` data-fbm="${esc(opts.mpath)}"` : ''}></div>`;
+  const ca = cropAttrs(m, opts.mpath);
   if (m.kind === 'file') {
     const url = cachedMediaUrl(m.id);
     if (m.video) {
-      return `<video class="${cls}" data-fb-media="${esc(m.id)}"${url ? ` src="${esc(url)}"` : ''} muted loop playsinline ${opts.autoplay === false ? '' : 'autoplay'} preload="auto"></video>`;
+      return `<video class="${cls}" data-fb-media="${esc(m.id)}"${ca}${url ? ` src="${esc(url)}"` : ''} muted loop playsinline ${opts.autoplay === false ? '' : 'autoplay'} preload="auto"></video>`;
     }
-    return `<img class="${cls}" data-fb-media="${esc(m.id)}"${url ? ` src="${esc(url)}"` : ''} alt="${esc(opts.alt || '')}" draggable="false">`;
+    return `<img class="${cls}" data-fb-media="${esc(m.id)}"${ca}${url ? ` src="${esc(url)}"` : ''} alt="${esc(opts.alt || '')}" draggable="false">`;
   }
   const src = sceneSvg(m.seed || 1, opts.w || 1080, opts.h || 1350, !!m.video);
-  return `<img class="${cls}" src="${src}" alt="${esc(opts.alt || '')}" draggable="false">`;
+  return `<img class="${cls}"${ca} src="${src}" alt="${esc(opts.alt || '')}" draggable="false">`;
 }
 export function avatarHtml(av, size = 40, opts = {}) {
   const ring = opts.ring ? ' fb-av-ring' : '';
   const style = `width:${size}px;height:${size}px`;
   const edit = opts.edit ? ` data-edit="${esc(opts.edit)}"` : '';
+  const ca = cropAttrs(av, opts.mpath ?? opts.edit);
   if (av?.kind === 'file') {
     const url = cachedMediaUrl(av.id);
-    return `<span class="fb-av${ring}" style="${style}"${edit}><img data-fb-media="${esc(av.id)}"${url ? ` src="${esc(url)}"` : ''} alt="" draggable="false"></span>`;
+    return `<span class="fb-av${ring}" style="${style}"${edit}><img data-fb-media="${esc(av.id)}"${ca}${url ? ` src="${esc(url)}"` : ''} alt="" draggable="false"></span>`;
   }
-  return `<span class="fb-av${ring}" style="${style}"${edit}><img src="${avatarSvg(av?.seed ?? 1)}" alt="" draggable="false"></span>`;
+  return `<span class="fb-av${ring}" style="${style}"${edit}><img${ca} src="${avatarSvg(av?.seed ?? 1)}" alt="" draggable="false"></span>`;
 }
 /** Fills src of stored media after a render (object URLs load asynchronously after a reload). */
 export async function hydrateMedia(root) {
@@ -95,7 +98,7 @@ function bottomNav() {
     <button type="button" aria-label="Friends">${FBI.friends}</button>
     <button type="button" aria-label="Marketplace">${FBI.marketplace}</button>
     <button type="button" aria-label="Notifications" data-edit="chrome.notifications">${FBI.bell}${badge(c.notifications)}</button>
-    <button type="button" aria-label="Profile" data-edit="me.avatar">${avatarHtml(fbState.me.avatar, 28)}</button>
+    <button type="button" aria-label="Profile" data-edit="me.avatar">${avatarHtml(fbState.me.avatar, 28, { mpath: 'me.avatar' })}</button>
   </nav>`;
 }
 
@@ -120,11 +123,17 @@ export function renderFb() {
   feedEl.innerHTML = renderFeed();
   $$('video[data-fb-media]', feedEl).forEach((v, k) => {
     const old = keep.get(vkey(v, k));
-    if (old && old.src) { old.className = v.className; v.replaceWith(old); }
+    if (old && old.src) {
+      old.className = v.className;
+      old.style.cssText = v.style.cssText;
+      for (const k of ['fbm', 'fbfit']) { if (v.dataset[k] != null) old.dataset[k] = v.dataset[k]; else delete old.dataset[k]; }
+      v.replaceWith(old);
+    }
   });
   $('#fbNavSlot').innerHTML = bottomNav();
   screen.scrollTop = top;
   hydrateMedia(phoneEl);
+  applyFitAll(phoneEl);
   syncVideos();
 }
 
@@ -284,6 +293,7 @@ export function initFb() {
   feedEl = $('#fbFeed');
   overlayEl = $('#fbOverlay');
   mounted = true;
+  initFitListeners();
   $('#tabFb').addEventListener('click', () => setAppView('fb'));
   onAppViewChange(applyView);
   // many edits per second (typing) → one phone render per frame

@@ -306,7 +306,7 @@ export function setupFileDrop() {
     e.preventDefault();
     depth = 0;
     overlay.hidden = true;
-    if (appView === 'fb') fbFileDrop(e.dataTransfer.files);
+    if (appView === 'fb') fbFileDrop(e.dataTransfer.files, e);
     else addFiles(e.dataTransfer.files);
   });
 }

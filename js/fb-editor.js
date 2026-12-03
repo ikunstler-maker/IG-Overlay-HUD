@@ -12,6 +12,7 @@ import { fbCount, fbId, fbState, newReel, onFbChange, updateFb, usedMediaIds } f
 import { cachedMediaUrl, gcMedia, getMediaUrl, putMedia } from './fb-store.js';
 import { avatarSvg, fakeAuthor, fakeComment, fakeName, randSeed, sceneSvg } from './fb-fake.js';
 import { itemIndexOf, onSelect, selectPath, selectedPath } from './fb-edit.js';
+import { cropAttrs, cropOpen, cropPanel, onCropOpen, setCropOpen, applyFitAll } from './fb-crop.js';
 
 Object.assign(UI_STRINGS.en, {
   'fbe.hint': 'Click anything in the phone or pick an item in the list.',
@@ -125,29 +126,33 @@ function avatarSrc(av) {
   if (av?.kind === 'file') { const u = cachedMediaUrl(av.id); return u ? ` src="${E(u)}"` : ` data-fbe-media="${E(av.id)}"`; }
   return ` src="${avatarSvg(av?.seed ?? 1)}"`;
 }
+// framing (FB-8): a ⤢ button per media slot; its controls open under the slot
+const cropBtn = (path) => actBtn('⤢', 'crop', path, { cls: 'icon-btn', title: t('fbc.btn'), pressed: cropOpen === path });
+const cropUnder = (path) => (cropOpen === path ? cropPanel(path) : '');
 function avatarField(label, path) {
   const av = getPath(fbState, path);
-  return `<div class="fbe-field fbe-avrow"${P(path)}><img class="fbe-av" alt=""${avatarSrc(av)}>`
+  return `<div class="fbe-field fbe-avrow fbe-drop"${P(path)}><span class="fbe-av"><img alt=""${cropAttrs(av, path)}${avatarSrc(av)}></span>`
     + `<span class="fbe-lbl">${E(label)}</span><span class="fbe-btns">`
-    + iconBtn('🎲', 'av-rand', path, t('fbe.randAvatar')) + actBtn(E(t('fbe.upload')), 'av-up', path) + `</span></div>`;
+    + cropBtn(path) + iconBtn('🎲', 'av-rand', path, t('fbe.randAvatar')) + actBtn(E(t('fbe.upload')), 'av-up', path) + `</span></div>` + cropUnder(path);
 }
-function thumb(m) {
+function thumb(m, mpath) {
   if (!m) return '<span class="fbe-thumb fbe-thumb-empty"></span>';
+  const ca = mpath ? cropAttrs(m, mpath) : '';
   if (m.kind === 'file') {
     const u = cachedMediaUrl(m.id);
     const src = u ? ` src="${E(u)}${m.video ? '#t=0.1' : ''}"` : ` data-fbe-media="${E(m.id)}"${m.video ? ' data-fbe-vid="1"' : ''}`;
-    return m.video ? `<video class="fbe-thumb" muted playsinline preload="metadata"${src}></video>` : `<img class="fbe-thumb" alt=""${src}>`;
+    return m.video ? `<video class="fbe-thumb" muted playsinline preload="metadata"${ca}${src}></video>` : `<img class="fbe-thumb" alt=""${ca}${src}>`;
   }
-  return `<img class="fbe-thumb" alt="" src="${sceneSvg(m.seed || 1, 240, 240)}">`;
+  return `<img class="fbe-thumb" alt=""${ca} src="${sceneSvg(m.seed || 1, 240, 240)}">`;
 }
 /** One media slot (story card, reel): preview + replace / random + video toggle for generated media. */
 function mediaOne(label, path) {
   const m = getPath(fbState, path);
-  return `<div class="fbe-field fbe-m1"${P(path)}><div class="fbe-tile-img">${thumb(m)}</div><div class="fbe-m1-ctl">`
+  return `<div class="fbe-field fbe-m1 fbe-drop"${P(path)}><div class="fbe-tile-img">${thumb(m, path)}</div><div class="fbe-m1-ctl">`
     + `<span class="fbe-lbl">${E(label)}</span><span class="fbe-btns">`
-    + actBtn(E(t('fbe.replace')), 'm1-up', path) + iconBtn('🎲', 'm1-rand', path, t('fbe.randPic')) + `</span>`
+    + actBtn(E(t('fbe.replace')), 'm1-up', path) + iconBtn('🎲', 'm1-rand', path, t('fbe.randPic')) + cropBtn(path) + `</span>`
     + (m?.kind === 'gen' ? checkField(t('fbe.asVideo'), `${path}.video`) : (m?.video ? `<span class="hint">${E(t('fbe.isVideo'))}</span>` : ''))
-    + `</div></div>`;
+    + `</div></div>` + cropUnder(path);
 }
 function sub(key, path, title, body, def = true, cls = '') {
   return `<details class="fbe-sub${cls}" data-fbe-key="${E(key)}"${path ? P(path) : ''}${isOpen(key, def) ? ' open' : ''}>`
@@ -189,7 +194,8 @@ function commentsBlock(cp, list, ownerKey) {
       + numField(t('fbe.likes'), `${p}.likes`)
       + `<div class="fbe-field fbe-sticker"${P(`${p}.sticker`)}><span class="fbe-lbl">${E(t('fbe.sticker'))}</span><span class="fbe-btns fb-seg">`
       + [['none', 'fbe.stNone'], ['gen', 'fbe.stGen'], ['up', 'fbe.stUp']].map(([v, s]) => actBtn(E(t(s)), 'sticker', `${p}.sticker`, { v, pressed: stVal === v })).join('')
-      + `</span>${st ? `<span class="fbe-tile-img fbe-st-prev">${thumb(st)}</span><span class="hint">${E(t('fbe.stickerNote'))}</span>` : ''}</div>`
+      + `</span>${st ? `<span class="fbe-tile-img fbe-st-prev fbe-drop"${P(`${p}.sticker`)}>${thumb(st, `${p}.sticker`)}</span>${cropBtn(`${p}.sticker`)}<span class="hint">${E(t('fbe.stickerNote'))}</span>` : ''}</div>`
+      + (st ? cropUnder(`${p}.sticker`) : '')
       + `<div class="fbe-row-end">${tools(cp, k, n)}</div>`;
     return `<details class="fbe-card" data-fbe-key="${E(key)}"${P(p)}${isOpen(key, false) ? ' open' : ''}>`
       + `<summary><span class="fbe-sum-n">${k + 1}</span><span class="fbe-sum-t" data-fbe-label="${E(`${p}.author.name`)}"></span>`
@@ -202,8 +208,8 @@ function commentsBlock(cp, list, ownerKey) {
 
 function postForm(it, b) {
   const media = it.media || [];
-  const tiles = media.map((m, k) => `<div class="fbe-tile"${P(`${b}.media.${k}`)}><div class="fbe-tile-img">${thumb(m)}</div><div class="fbe-tools">`
-    + (k > 0 ? iconBtn('←', 'up', `${b}.media`, t('fbe.left'), k) : '')
+  const tiles = media.map((m, k) => `<div class="fbe-tile fbe-drop"${P(`${b}.media.${k}`)}><div class="fbe-tile-img">${thumb(m, `${b}.media.${k}`)}</div><div class="fbe-tools">`
+    + cropBtn(`${b}.media.${k}`) + (k > 0 ? iconBtn('←', 'up', `${b}.media`, t('fbe.left'), k) : '')
     + (k < media.length - 1 ? iconBtn('→', 'down', `${b}.media`, t('fbe.right'), k) : '')
     + iconBtn('✕', 'del', `${b}.media`, t('fbe.remove'), k) + `</div>`
     + (m.kind === 'gen' ? checkField(t('fbe.asVideo'), `${b}.media.${k}.video`) : (m.video ? `<span class="hint">${E(t('fbe.isVideo'))}</span>` : ''))
@@ -217,6 +223,7 @@ function postForm(it, b) {
       checkField(t('fbe.musicShow'), `${b}.music.show`) + textField(t('fbe.artist'), `${b}.music.artist`) + textField(t('fbe.title'), `${b}.music.title`), false)
     + sub(`me|${it.id}`, `${b}.media`, E(t('fbe.media')),
       (media.length ? `<div class="fbe-media-grid">${tiles}</div>` : `<p class="note">${E(t('fbe.noMedia'))}</p>`)
+      + media.map((_, k) => cropUnder(`${b}.media.${k}`)).join('')
       + `<div class="fb-row-btns">${actBtn(E(t('fbe.addFiles')), 'm-add', `${b}.media`)}${actBtn('🎲 ' + E(t('fbe.addDemo')), 'm-demo', `${b}.media`)}</div>`)
     + sub(`st|${it.id}`, `${b}.stats`, E(t('fbe.stats')),
       statsBlock(`${b}.stats`, ['reactions', 'comments', 'shares', 'views'], `${b}.stats.reactionKinds`, 'post'))
@@ -263,8 +270,8 @@ function structSig(v) {
     return x;
   });
 }
-const itemKey = (i) => (i == null || !fbState.items[i] ? 'none' : `${i}:${fbState.items.length}:${structSig(fbState.items[i])}`);
-const globalKey = () => structSig(fbState.me?.avatar);
+const itemKey = (i) => (i == null || !fbState.items[i] ? 'none' : `${i}:${fbState.items.length}:${structSig(fbState.items[i])}:${cropOpen}`);
+const globalKey = () => structSig(fbState.me?.avatar) + cropOpen;
 
 // ---------- render / sync ----------
 function focusSelector(a) {
@@ -284,6 +291,7 @@ function rebuild(root, html) {
   root.innerHTML = html;
   syncValues(root);
   hydrate(root);
+  applyFitAll(root);
   const pending = pendingFocus
     ? (pendingFocus.startsWith('[') ? pendingFocus : `[data-fbe-kind][data-fbe-path="${CSS.escape(pendingFocus)}"]`) : null;
   pendingFocus = null;
@@ -430,6 +438,7 @@ const ACTS = {
     const [m] = await store(files, false);
     if (m) { setAt(tg, m); gc(); }
   }),
+  crop: (tg) => setCropOpen(cropOpen === tg ? null : tg),
   'm1-rand': (tg) => { const old = getPath(fbState, tg); setAt(tg, { kind: 'gen', seed: randSeed(), ...(old?.video ? { video: true } : {}) }); gc(); },
   del: (tg, k) => { if (!arr(tg)) return; updateFb((s) => getPath(s, tg).splice(k, 1)); gc(); },
   up: (tg, k) => move(tg, k, -1, 'up'),
@@ -600,6 +609,12 @@ export function initFbEditor() {
   renderEditor();
   renderGlobal();
   onSelect(handleSelect);
+  onCropOpen(() => {
+    if (itemKey(curIdx) !== curKey) renderEditor();
+    if (globalKey() !== glKey) renderGlobal();
+    const panel = document.querySelector(`[data-fbc-panel="${CSS.escape(cropOpen || '')}"]`);
+    if (panel) scrollToField(panel, 'nearest', 'smooth');
+  });
   onFbChange(() => {
     if (itemKey(curIdx) !== curKey) renderEditor(); else syncValues(edRoot);
     if (globalKey() !== glKey) renderGlobal(); else syncValues(glRoot);

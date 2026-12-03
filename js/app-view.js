@@ -19,4 +19,4 @@ export function setAppView(v) {
 // Files dropped on the window while the Facebook tab is open go to the Facebook panel, not to Reels/Stories.
 let fbDrop = null;
 export function setFbFileDrop(fn) { fbDrop = fn; }
-export function fbFileDrop(files) { if (fbDrop) fbDrop(files); }
+export function fbFileDrop(files, e) { if (fbDrop) fbDrop(files, e); }

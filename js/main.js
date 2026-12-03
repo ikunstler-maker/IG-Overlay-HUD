@@ -14,6 +14,7 @@ import { renderClipList, setupClipDnD, setupFileDrop } from './clips-ui.js';
 import { addSticker, buildStickerUI, setupStickerUI } from './stickers-ui.js';
 import { afterFrameChange, applyReferencePreset, applyUi, bindControls, onStateChange, randomizeStats, refreshAvatarPreviews, setMode, setUiLang } from './settings-ui.js';
 import { initPresets, presetsApi } from './presets.js';
+import { initFbMedia } from './fb-media.js';
 import { initFb, renderFb } from './fb-feed.js';
 import { initFbPanel, addPostFromFiles } from './fb-panel.js';
 import { initFbList } from './fb-list.js';
@@ -44,7 +45,7 @@ async function init() {
   setupStickerUI();
   setupCanvasInteraction();
   // the Facebook tab must never stop the Reels/Stories builder from starting
-  for (const fn of [initFbPanel, initFbList, initFbEditor, initFb, initFbRecord]) {
+  for (const fn of [initFbPanel, initFbList, initFbEditor, initFb, initFbRecord, initFbMedia]) {
     try { fn(); } catch (err) { console.error('Facebook tab:', err); }
   }
   try { initPresets(); } catch (err) { console.error('Presets:', err); }
