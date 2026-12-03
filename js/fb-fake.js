@@ -82,6 +82,7 @@ export function avatarSvg(seed) {
 // The smoke test freezes the demo "videos" so its screenshots are repeatable.
 let staticScenes = false;
 export function setStaticScenes(v) { staticScenes = !!v; }
+export const isStaticScenes = () => staticScenes;
 
 export function sceneSvg(seed, w = 1080, h = 1350, animated = false) {
   animated = animated && !staticScenes;

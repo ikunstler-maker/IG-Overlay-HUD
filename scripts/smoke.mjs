@@ -173,12 +173,21 @@ const frames = await page.evaluate(async () => {
   await page.evaluate(() => { const F = window.OverlayFb; F.replaceFbState(F.DEFAULT_FB()); F.updateFb((s) => { s.view = 'profile'; }); });
   await page.evaluate(() => { document.querySelector('#fbScreen').scrollTop = 0; });
   await shot('fb-profile-top');
-  await page.evaluate(() => { document.querySelector('#fbScreen').scrollTop = 700; });
-  await shot('fb-profile-scrolled');
+  // photos before scrolling: after a scroll the phone's rounded corner anti-aliasing varied between runs
   await page.evaluate(() => { window.OverlayFb.updateFb((s) => { s.profile.tab = 'photos'; }); document.querySelector('#fbScreen').scrollTop = 0; });
   await shot('fb-profile-photos');
-  await page.evaluate(() => { window.OverlayFb.updateFb((s) => { s.profile.tab = 'all'; s.theme = 'dark'; }); document.querySelector('#fbScreen').scrollTop = 0; });
+  await page.evaluate(() => { window.OverlayFb.updateFb((s) => { s.profile.tab = 'all'; }); });
+  await page.waitForTimeout(100);
+  await page.evaluate(() => { document.querySelector('#fbScreen').scrollTop = 700; });
+  await shot('fb-profile-scrolled');
+  await page.evaluate(() => { window.OverlayFb.updateFb((s) => { s.theme = 'dark'; }); document.querySelector('#fbScreen').scrollTop = 0; });
   await shot('fb-profile-dark');
+  // FB-15: a feed post of the profile (name and picture from the profile; opens it in View mode)
+  await page.evaluate(() => { const F = window.OverlayFb; F.replaceFbState(F.DEFAULT_FB()); F.updateFb((s) => { s.items[0].author.self = true; }); document.querySelector('#fbScreen').scrollTop = 0; });
+  await shot('fb-feed-self');
+  await page.evaluate(() => { window.OverlayFb.setFbMode('view'); document.querySelector('#fbPhone .fb-item[data-index="0"] .fbp-name').click(); });
+  await shot('fb-feed-self-opened');
+  await page.evaluate(() => window.OverlayFb.setFbMode('edit'));
   await page.evaluate(() => { const F = window.OverlayFb; F.replaceFbState(F.DEFAULT_FB()); document.querySelector('#fbScreen').scrollTop = 0; F.selectPath('items.0.stats.reactions', 'phone'); });
   const fbFp = await page.evaluate(async () => {
     const out = {};

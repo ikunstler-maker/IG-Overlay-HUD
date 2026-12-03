@@ -57,3 +57,7 @@
 .fbe-prrow { display: grid; grid-template-columns: minmax(100px, 34%) 1fr auto; gap: 6px; align-items: center; margin: 4px 0; }
 .fbe-prrow input, .fbe-prrow select { min-width: 0; width: 100%; }
 @media (max-width: 900px) { .fbe-prrow input, .fbe-prrow select { min-height: 44px; } }
+
+/* feed post of the profile: name and picture open the profile page in View mode (FB-15) */
+.fbp-plink { display: contents; }
+.fb-phone[data-fbmode="view"] [data-act="open-profile"], .fb-phone[data-fbmode="view"] .fbp-plink .fb-av { cursor: pointer; }
